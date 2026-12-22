@@ -9,7 +9,7 @@ idioma = "pt"                 # pt | en
 nome = "Qwen3.5-9B-Uncensored-Q4_K_M"
 repo = "bowmanslayer/Qwen3.5-9B-Uncensored-GGUF"
 arquivo = "Qwen3.5-9B-Uncensored-Q4_K_M.gguf"
-tamanho_bytes = 0             # a página do Hugging Face mostra só "5.78 GB"; fixar os bytes após o download
+tamanho_bytes = 5780090720             # a página do Hugging Face mostra só "5.78 GB"; fixar os bytes após o download
 # SHA-256 lido na página do arquivo no Hugging Face. `jasmim modelo verificar-origem`
 # compara com a API do Hugging Face (precisa de internet).
 # Alternativa anterior: unsloth/Qwen3.5-9B-GGUF, Qwen3.5-9B-Q4_K_M.gguf, 5680522464 bytes,
