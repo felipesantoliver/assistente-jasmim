@@ -15,7 +15,7 @@ Alvo: Ryzen 5 5500, 16 GB de RAM, RX 580 8 GB (Vulkan). Windows 10/11 ou Linux x
 Precisa de Python 3.11 ou mais novo e de um driver de GPU com Vulkan (para o backend `vulkan`).
 
 ```
-git clone https://github.com/<seu-usuario>/assistente-jasmim
+git clone https://github.com/felipesantoliver/assistente-jasmim
 cd assistente-jasmim
 python -m venv .venv
 .venv\Scripts\activate          # Linux: source .venv/bin/activate
