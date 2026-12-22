@@ -68,7 +68,12 @@ class Handler(BaseHTTPRequestHandler):
         if ultimo.startswith("@@resposta:"):
             conteudo = ultimo[len("@@resposta:") :]
         elif "response_format" in corpo:
-            conteudo = '{"ok": true}'
+            formato = corpo["response_format"]
+            esquema = formato.get("schema") or formato.get("json_schema", {}).get("schema", {})
+            if "oneOf" in esquema:  # esquema de ações do orquestrador (teste com modelo real)
+                conteudo = '{"acao": "concluir", "resumo": "ok"}'
+            else:
+                conteudo = '{"ok": true}'
         raciocinio = ""
         if ultimo.startswith("@@vazio"):
             conteudo, raciocinio = "", "pensando..."

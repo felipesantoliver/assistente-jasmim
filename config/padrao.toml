@@ -6,13 +6,15 @@
 idioma = "pt"                 # pt | en
 
 [modelo]
-nome = "Qwen3.5-9B-Q4_K_M"
-repo = "unsloth/Qwen3.5-9B-GGUF"
-arquivo = "Qwen3.5-9B-Q4_K_M.gguf"
-tamanho_bytes = 5680522464
-# SHA-256 conferido em dois espelhos do Hugging Face. `jasmim modelo verificar-origem`
+nome = "Qwen3.5-9B-Uncensored-Q4_K_M"
+repo = "bowmanslayer/Qwen3.5-9B-Uncensored-GGUF"
+arquivo = "Qwen3.5-9B-Uncensored-Q4_K_M.gguf"
+tamanho_bytes = 0             # a página do Hugging Face mostra só "5.78 GB"; fixar os bytes após o download
+# SHA-256 lido na página do arquivo no Hugging Face. `jasmim modelo verificar-origem`
 # compara com a API do Hugging Face (precisa de internet).
-sha256 = "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8"
+# Alternativa anterior: unsloth/Qwen3.5-9B-GGUF, Qwen3.5-9B-Q4_K_M.gguf, 5680522464 bytes,
+# sha256 03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8 (usuario.toml).
+sha256 = "38865be913724256a35e697a828a746b4d9e12c756fda82d75b494bf9e63833e"
 
 [servidor]
 backend = "vulkan"            # vulkan | cpu

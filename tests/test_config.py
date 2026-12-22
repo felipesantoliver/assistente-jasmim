@@ -63,3 +63,16 @@ def test_toml_quebrado(dados_tmp):
     dados_tmp.usuario_toml.write_text("isto não é toml [", encoding="utf-8")
     with pytest.raises(ConfigInvalida):
         carregar_config()
+
+
+def test_usuario_toml_com_bom_do_windows(dados_tmp):
+    dados_tmp.raiz.mkdir(parents=True)
+    dados_tmp.usuario_toml.write_bytes(b'\xef\xbb\xbf[geral]\nidioma = "en"\n')
+    assert carregar_config().idioma == "en"
+
+
+def test_usuario_toml_em_codificacao_invalida(dados_tmp):
+    dados_tmp.raiz.mkdir(parents=True)
+    dados_tmp.usuario_toml.write_bytes('[geral]\n# ação\nidioma = "en"\n'.encode("latin-1"))
+    with pytest.raises(ConfigInvalida):
+        carregar_config()

@@ -22,7 +22,14 @@ pytest (MIT), pluggy (MIT), iniconfig (MIT), packaging (Apache-2.0 ou BSD-2-Clau
 | Item | Licença | Observação |
 |---|---|---|
 | llama.cpp / llama-server (ggml-org) | MIT | binário oficial da release fixada em `config/padrao.toml`, com SHA-256 conferido |
-| Qwen3.5-9B (Alibaba/Qwen) | Apache-2.0 | a página do 9B-Base cita Apache-2.0; **a licença do modelo instruct ainda precisa ser confirmada** antes da tela Sobre |
-| Quantização GGUF Q4_K_M (unsloth/Qwen3.5-9B-GGUF) | segue a do modelo base | confirmar no repositório de origem |
+| Qwen3.5-9B-Uncensored, quantização GGUF Q4_K_M (`bowmanslayer/Qwen3.5-9B-Uncensored-GGUF`) | Apache-2.0 (declarada pelo autor) | modelo padrão atual; ver aviso abaixo |
+| Qwen3.5-9B (Alibaba/Qwen), modelo de origem | Apache-2.0 | página oficial `Qwen/Qwen3.5-9B` no Hugging Face (cópia de 2026-12-21) |
+| Alternativa: `unsloth/Qwen3.5-9B-GGUF`, Q4_K_M | segue a do modelo base | configurável por `usuario.toml`; licença do repositório ainda a conferir |
+
+### Aviso sobre o modelo padrão "Uncensored"
+
+É uma versão do Qwen3.5-9B com a recusa de conteúdo removida por "abliteration", convertida para GGUF e quantizada por um terceiro (bowmanslayer). Não é um lançamento oficial da Qwen e não tem vínculo com a Qwen ou a Alibaba Cloud. O autor declara Apache-2.0, herdada do Qwen/Qwen3.5-9B, e avisa que o modelo não tem filtro de conteúdo, que a remoção da recusa não está provada como completa e que não é indicado para entregar a terceiros sem uma camada de segurança própria. Quem usa responde pelo que gera e pela conformidade com as leis do seu país.
+
+Este repositório é mantido privado por esse motivo. **Se ele for aberto ao público, volte o modelo padrão para uma variante com alinhamento de segurança (a alternativa acima) e reveja este aviso.**
 
 As licenças do modelo e dos binários serão listadas na tela Sobre da interface (fase 2).

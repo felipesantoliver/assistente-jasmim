@@ -1,28 +1,31 @@
-# Estado da fase 1 (Núcleo), 2026-12-21
+# Estado da fase 1 (Núcleo), 2026-12-22
 
-## Feito (lotes 1 e 2)
-- Esqueleto: pyproject (Python >= 3.11; só jsonschema e psutil), CI (ruff + pytest em Linux e Windows), config/padrao.toml, README, NOTICE, prompts/sistema em pt e en.
-- Configuração (padrao.toml + usuario.toml), pasta de dados, i18n pt/en, eventos validados por esquema.
-- Download com retomada e SHA-256, extração segura, instalador do llama-server b13563, gerenciador do servidor, calibração, cliente com json_schema.
-- CLI: sobre, modelo (baixar, usar, hash, verificar-origem), servidor (instalar, iniciar, status), calibrar.
-- Verificado no Linux: ruff limpo; 86 testes passam (llama-server simulado); instalação real do llama-server (CPU) com SHA-256; flags conferidas no binário real.
+## Feito (lotes 1 e 2), validado no Windows 11
+- Esqueleto, configuração, i18n pt/en, eventos, download com SHA-256, instalador do llama-server b13563, gerenciador, calibração, cliente com json_schema, CLI.
+- No seu PC: 86 passed, 1 skipped; 87 passed com o teste real das flags (JASMIM_TESTE_REAL=1); ruff limpo.
+- Modelo anterior (unsloth Q4_K_M): SHA-256 confere com o Hugging Face; calibração real na RX 580: contexto 12288, 99 camadas, 16,1 tokens/s, prefill ~94 tokens/s a 1,3K tokens, prefixo reaproveitado (1273 em cache; 13,7 s caiu para 0,56 s), raciocínio desligável.
+- Dados do app agora em D:\Downloads\Jasmim\dados (JASMIM_DADOS).
 
-## Não verificado (só no seu PC)
-- Windows (CI e ambiente), Vulkan na RX 580, modelo real, download do Hugging Face.
-- Formato json_schema e raciocínio desligado com o Qwen3.5 real; formato do log de buffers (VRAM).
-
-## Decisões novas
-18 a 27 em DECISOES.md (Windows nativo; Isolador com AppContainer; raciocínio desligado; nomes das ferramentas; fixtures por dicionário; dependências mínimas; tag b13563).
+## Decisão 28: modelo padrão Qwen3.5-9B-Uncensored-Q4_K_M
+- bowmanslayer/Qwen3.5-9B-Uncensored-GGUF (abliteration por terceiro; Apache-2.0 declarada). SHA-256 lido na página do arquivo; tamanho "5.78 GB".
+- Repositório será privado (aviso do autor sobre terceiros). Texto do aviso no NOTICE.md.
+- Aceite final depende dos testes abaixo; o modelo anterior volta por usuario.toml.
 
 ## Pendências
-1. Você: rodar `pip install -e ".[dev]"`, `pytest -q`, `ruff check .` no Windows.
-2. Você: `jasmim servidor instalar`, `jasmim modelo baixar` (ou `usar`), `jasmim calibrar`; trazer a saída e o calibracao.json.
-3. Você: `jasmim modelo verificar-origem` (SHA-256 do modelo só foi conferido em espelhos).
-4. Se o prefixo não for reaproveitado: `jasmim calibrar --extras "-cms 0"`.
-5. Aprovar typing_extensions (PSF-2.0) e confirmar a licença do Qwen3.5-9B instruct.
+1. Testes A/B no seu PC: calibração com prefixo de ~5K tokens e tests/test_modelo_real.py nos dois modelos.
+2. Fixar tamanho_bytes do arquivo novo depois do download.
+3. Ver o início do log do llama-server (VRAM estimada deu 0 MiB; nenhuma linha de buffer foi achada).
+4. CI do GitHub (Linux e Windows): resultado ainda não visto.
+5. Aprovar typing_extensions (PSF-2.0).
+
+## Não verificado
+- Formato json_schema e raciocínio desligado com o modelo novo.
+- Reaproveitamento de prefixo a 5 a 12K tokens.
+- Repositório privado: o download do ZIP por Invoke-WebRequest deixa de funcionar.
 
 ## Próximo passo
-Lote 3: orquestrador, esquemas das ações, 7 ferramentas, executor isolado, índice FTS5.
+Lote 3 (orquestrador, ferramentas, executor isolado, índice), depois dos testes.
+Prefixo comum (sistema + ferramentas) primeiro, texto do papel depois, para trocar de papel não invalidar o cache.
 
-## Arquivos tocados
-Raiz: README, NOTICE, pyproject, .github/workflows/ci.yml. config/padrao.toml. prompts/pt e en/sistema.md. docs/CONTRATO.md e ESTADO.md. jasmim/: cli, config, dados, eventos, i18n/, nucleo/cliente, servidor/ (download, binario, gerenciador, calibracao). tests/ (12 arquivos).
+## Arquivos tocados nesta sessão
+config/padrao.toml, jasmim/config.py (aceita BOM), tests/ (falso_llama_server, test_config, test_modelo_real), NOTICE.md, docs/ESTADO.md, DECISOES.md.

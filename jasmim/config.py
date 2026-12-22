@@ -83,9 +83,9 @@ def _ler_toml(caminho: Path) -> dict[str, Any]:
     if not caminho.is_file():
         return {}
     try:
-        with caminho.open("rb") as arquivo:
-            return tomllib.load(arquivo)
-    except tomllib.TOMLDecodeError as erro:
+        # utf-8-sig: o PowerShell 5.1 e alguns editores gravam UTF-8 com BOM
+        return tomllib.loads(caminho.read_text(encoding="utf-8-sig"))
+    except (tomllib.TOMLDecodeError, UnicodeDecodeError) as erro:
         raise ConfigInvalida(str(caminho), str(erro)) from erro
 
 
