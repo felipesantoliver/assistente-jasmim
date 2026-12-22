@@ -1,0 +1,41 @@
+# Configuração padrão do Assistente Jasmim.
+# Valores do usuário ficam em usuario.toml, na pasta de dados (veja `jasmim sobre`),
+# e sobrescrevem estes.
+
+[geral]
+idioma = "pt"                 # pt | en
+
+[modelo]
+nome = "Qwen3.5-9B-Q4_K_M"
+repo = "unsloth/Qwen3.5-9B-GGUF"
+arquivo = "Qwen3.5-9B-Q4_K_M.gguf"
+tamanho_bytes = 5680522464
+# SHA-256 conferido em dois espelhos do Hugging Face. `jasmim modelo verificar-origem`
+# compara com a API do Hugging Face (precisa de internet).
+sha256 = "03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8"
+
+[servidor]
+backend = "vulkan"            # vulkan | cpu
+llama_cpp_tag = "b13563"      # versão fixa do llama.cpp (ggml-org/llama.cpp)
+host = "127.0.0.1"
+porta = 8080                  # se estiver ocupada, uma porta livre é escolhida
+inicio_timeout_s = 300
+extras = []                   # avançado: flags extras do llama-server
+comando = []                  # avançado: substitui o llama-server baixado
+
+# SHA-256 dos assets oficiais da tag acima (página de releases do GitHub).
+[servidor.sha256_binario]
+"llama-b13563-bin-win-vulkan-x64.zip" = "00052f25efdb02aa43bdcf18d2523cf02720f02a54c2a289a93aa1d0801d6416"
+"llama-b13563-bin-win-cpu-x64.zip" = "bc15017ab93bc58482cad19d3c5f3fb5efaab826a4b8579688c3720b74fad24c"
+"llama-b13563-bin-ubuntu-vulkan-x64.tar.gz" = "ea5081dfbbf2437e1d9a489dd0339f2c96435c05b34da3c2fa9e66197b778f97"
+"llama-b13563-bin-ubuntu-x64.tar.gz" = "ddd0522c26eefbdd5d6cbe800608edef26ff1080405fa19d82b081a589ec83cf"
+
+[calibracao]
+# Pares [contexto, camadas na GPU], do mais ambicioso ao mais conservador.
+candidatos = [[12288, 99], [8192, 99], [8192, 24], [8192, 0]]
+tok_s_minimo_aviso = 5.0
+prefixo_chars = 6000          # tamanho do prefixo do teste de reaproveitamento de cache
+
+[cliente]
+timeout_s = 600
+formato_esquema = "openai"    # openai | plano
