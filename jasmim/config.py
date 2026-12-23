@@ -9,11 +9,13 @@ from pathlib import Path
 from typing import Any
 
 from jasmim.dados import Dados, diretorio_dados
+from jasmim.execucao.permissoes import NIVEIS
 
 RAIZ_REPO = Path(__file__).resolve().parents[1]
 IDIOMAS = ("pt", "en")
 BACKENDS = ("vulkan", "cpu")
 FORMATOS_ESQUEMA = ("openai", "plano")
+SEM_ISOLAMENTO = ("parcial", "recusar")
 
 
 class ConfigInvalida(ValueError):
@@ -60,12 +62,23 @@ class ConfigCliente:
 
 
 @dataclass(frozen=True)
+class ConfigExecucao:
+    nivel: str  # leitura, perguntar, automatico
+    tempo_s: float
+    memoria_mib: int
+    saida_max_chars: int
+    sem_isolamento: str  # parcial, recusar
+    python: str  # "" = o interpretador do app
+
+
+@dataclass(frozen=True)
 class Config:
     idioma: str
     modelo: ConfigModelo
     servidor: ConfigServidor
     calibracao: ConfigCalibracao
     cliente: ConfigCliente
+    execucao: ConfigExecucao
     dados: Dados
 
 
@@ -127,6 +140,26 @@ def _escolha(valor: str, validos: tuple[str, ...], chave: str) -> str:
     return valor
 
 
+def _positivo(bruto: dict[str, Any], secao: str, chave: str) -> int:
+    valor = _campo(bruto, secao, chave, int)
+    if valor <= 0:
+        raise ConfigInvalida(f"{secao}.{chave}", "deve ser maior que zero")
+    return valor
+
+
+def _execucao(bruto: dict[str, Any]) -> ConfigExecucao:
+    nivel = _campo(bruto, "execucao", "nivel", str)
+    sem = _campo(bruto, "execucao", "sem_isolamento", str)
+    return ConfigExecucao(
+        nivel=_escolha(nivel, NIVEIS, "execucao.nivel"),
+        tempo_s=float(_positivo(bruto, "execucao", "tempo_s")),
+        memoria_mib=_positivo(bruto, "execucao", "memoria_mib"),
+        saida_max_chars=_positivo(bruto, "execucao", "saida_max_chars"),
+        sem_isolamento=_escolha(sem, SEM_ISOLAMENTO, "execucao.sem_isolamento"),
+        python=_campo(bruto, "execucao", "python", str),
+    )
+
+
 def _montar(bruto: dict[str, Any], dados: Dados) -> Config:
     sha_bin = bruto.get("servidor", {}).get("sha256_binario", {})
     if not isinstance(sha_bin, dict):
@@ -160,7 +193,7 @@ def _montar(bruto: dict[str, Any], dados: Dados) -> Config:
         ),
     )
     idioma = _escolha(_campo(bruto, "geral", "idioma", str), IDIOMAS, "geral.idioma")
-    return Config(idioma, modelo, servidor, calibracao, cliente, dados)
+    return Config(idioma, modelo, servidor, calibracao, cliente, _execucao(bruto), dados)
 
 
 def carregar_config(*, dados: Path | None = None, padrao: Path | None = None) -> Config:

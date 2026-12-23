@@ -11,6 +11,7 @@ EXEMPLOS = {
     "entrega": {"arquivos": [{"caminho": "saidas/a.xlsx", "tamanho": 10}], "resumo": "pronto"},
     "erro": {"codigo": "x", "mensagem": "erro.x", "acoes": ["tentar_de_novo"]},
     "pedido_confirmacao": {"id": "1", "acao": "executar", "descricao": "d", "opcoes": ["sim"]},
+    "pergunta": {"id": "1", "pergunta": "?", "opcoes": ["a", "b"], "texto_livre": True},
     "progresso": {"fase": "calibracao", "mensagem": "calibracao.ok", "fracao": 0.5},
 }
 

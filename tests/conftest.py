@@ -57,3 +57,21 @@ def servidor_falso(tmp_path_factory):
 @pytest.fixture
 def cliente(servidor_falso):
     return ClienteLlama(servidor_falso.url_base, timeout_s=15)
+
+
+@pytest.fixture
+def projeto(tmp_path):
+    pasta = tmp_path / "projeto"
+    pasta.mkdir()
+    return pasta
+
+
+@pytest.fixture
+def escrever(projeto):
+    def _escrever(nome: str, conteudo: str = "x\n") -> Path:
+        caminho = projeto / nome
+        caminho.parent.mkdir(parents=True, exist_ok=True)
+        caminho.write_text(conteudo, encoding="utf-8", newline="")
+        return caminho
+
+    return _escrever

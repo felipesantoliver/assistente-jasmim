@@ -1,31 +1,34 @@
-# Estado da fase 1 (Núcleo), 2026-12-22
+# Estado da fase 1 (Núcleo), 2026-12-23
 
-## Feito (lotes 1 e 2), validado no Windows 11
-- Esqueleto, configuração, i18n pt/en, eventos, download com SHA-256, instalador do llama-server b13563, gerenciador, calibração, cliente com json_schema, CLI, teste com o modelo real.
-- No seu PC: 88 passed, 4 skipped; ruff limpo; teste real das flags e do esquema passam com JASMIM_TESTE_REAL=1.
-- Dados em D:\Downloads\Jasmim\dados (JASMIM_DADOS). Repositório privado.
+## Lotes 1 e 2: prontos e validados no Windows 11
+Modelo padrão: Qwen3.5-9B-Uncensored-Q4_K_M (decisão 28). Medido: ~16,7 tok/s, prefill ~72 a ~94 tok/s, prefixo reaproveitado.
 
-## Decisão 28 aceita: modelo padrão Qwen3.5-9B-Uncensored-Q4_K_M
-Testes A/B no seu PC (RX 580, llama.cpp b13563 Vulkan, contexto 12288, 99 camadas):
-- Geração: 16,66 tok/s (Uncensored) e 16,14 (unsloth). Prefill a ~5K tokens: 71,9 e 71,8 tok/s.
-- Prefixo reaproveitado nos dois (5076 de 5094 tokens em cache); raciocínio desligável nos dois.
-- json_schema válido 10/10 (formato openai) e 4/4 (plano) nos dois.
-- SHA-256 confere com o Hugging Face; arquivo com 5780090720 bytes (fixado no padrao.toml).
-- Prefill cai com o tamanho: ~94 tok/s a 1,3K tokens e ~72 a 5K; 8 a 12K não foi medido.
+## Lote 3A: feito, verificado só no Linux
+- Índice (FTS5 + ast, incremental, .gitignore), 7 ferramentas, três níveis de permissão, eventos.
+- Executor: bwrap, unshare, AppContainer, modo parcial; escolha por auto-teste.
+- `jasmim diagnostico-isolamento` e `jasmim diagnostico`. CONTRATO.md 0.2.
+- VRAM 0 MiB: causa achada (linhas de buffer exigem `-lv 4` na b13563); a calibração passa a flag.
+- Linux: ruff limpo; pytest 143 passed, 5 skipped (Python 3.12 e 3.11).
 
-## Achados que entram no lote 3
-- Validade não é acerto: nos dois modelos só 4 de 10 ações foram as esperadas (respondeu concluir em vez de usar ferramenta; "Arrume o sistema" não gerou pergunta). Prompts de papel com regras e exemplos; medir a ação correta.
-- Pacote de contexto: prefixo estável <= ~2K tokens, parte dinâmica <= ~3K, teto ~5K.
-- Prefixo comum (sistema + ferramentas) primeiro; texto do papel depois, para trocar de papel não invalidar o cache.
+## Não verificado
+- AppContainer, Job Object, icacls e o resto de `execucao/windows.py` e `win_api.py`: nunca executados (o Wine falhou no ambiente). Só checagem de tipos e tamanho das estruturas.
+- Testes no Windows e a CI nova.
+- VRAM com Vulkan na RX 580 (provado só com o binário CPU e um modelo minúsculo).
 
 ## Pendências
-1. Início do log do llama-server (VRAM estimada segue 0 MiB; formato do log a conferir).
-2. CI do GitHub (Linux e Windows): resultado ainda não visto.
+1. **O repositório está PÚBLICO**. Torne-o privado ou troque o modelo padrão (decisão 28 e NOTICE.md).
+2. Rodar no Windows: pytest, diagnostico-isolamento, calibrar, diagnostico; ver a CI.
 3. Aprovar typing_extensions (PSF-2.0).
-4. Apagar o usuario.toml de teste (prefixo_chars = 24000) e, se quiser, o modelo unsloth (5,4 GB; é o plano B).
+4. Confirmar a decisão 32 (sem isolamento total: parcial com confirmação, ou recusar).
+5. README ainda descreve só os lotes 1 e 2.
+
+## Achados que entram no lote 3B
+- Nos dois modelos só 4 de 10 ações foram as esperadas: prompts de papel com regras e exemplos.
+- Prefixo estável <= ~2K tokens, parte dinâmica <= ~3K; prefixo comum primeiro, papel depois.
 
 ## Próximo passo
-Lote 3A: índice, 7 ferramentas e executor isolado. Depois 3B (orquestrador) e lote 4 (verificação e medição).
+Fechar o 3A no Windows. Depois 3B (orquestrador, papéis, caderno) e lote 4 (verificação e medição).
 
-## Arquivos tocados nesta sessão
-config/padrao.toml (tamanho_bytes), docs/ESTADO.md, DECISOES.md.
+## Arquivos tocados
+jasmim/{indice,ferramentas,execucao}/, segredos.py, erros.py, diagnostico.py, cli*.py, config.py,
+eventos.py, i18n/, servidor/calibracao.py, config/padrao.toml, tests/, ci.yml, docs/, DECISOES.md, NOTICE.md.

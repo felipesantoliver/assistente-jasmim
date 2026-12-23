@@ -41,3 +41,13 @@ prefixo_chars = 6000          # tamanho do prefixo do teste de reaproveitamento 
 [cliente]
 timeout_s = 600
 formato_esquema = "openai"    # openai | plano
+
+[execucao]
+nivel = "perguntar"           # leitura | perguntar | automatico
+tempo_s = 60                  # tempo máximo de um comando
+memoria_mib = 1024            # memória máxima de um comando
+saida_max_chars = 4000        # o que passa disso vira início + fim
+# Sem isolamento total (rede bloqueada e escrita presa ao projeto):
+# "parcial" = executa, sinalizado, sempre pedindo confirmação | "recusar" = não executa
+sem_isolamento = "parcial"
+python = ""                   # interpretador dos comandos ("" = o do app)

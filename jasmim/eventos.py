@@ -79,6 +79,15 @@ ESQUEMAS_DADOS: dict[str, dict[str, Any]] = {
             "opcoes": {"type": "array", "items": _TEXTO, "minItems": 1},
         },
     ),
+    "pergunta": _objeto(
+        ["id", "pergunta", "opcoes", "texto_livre"],
+        {
+            "id": _TEXTO,
+            "pergunta": _TEXTO,
+            "opcoes": {"type": "array", "items": _TEXTO, "minItems": 2, "maxItems": 4},
+            "texto_livre": {"type": "boolean"},
+        },
+    ),
     "progresso": _objeto(
         ["fase", "mensagem"],
         {

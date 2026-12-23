@@ -101,3 +101,10 @@ def test_nenhuma_combinacao_funciona(cfg, cmd_falso, modelo_falso, monkeypatch):
         calibrar(cfg, modelo=modelo_falso, comando_base=cmd_falso)
     assert len(info.value.tentativas) == len(cfg.calibracao.candidatos)
     assert not cfg.dados.calibracao_json.exists()
+
+
+def test_calibracao_pede_o_log_de_memoria_sem_duplicar():
+    from jasmim.servidor.calibracao import _com_log_de_memoria
+
+    assert _com_log_de_memoria(["-t", "6"]) == ["-t", "6", "-lv", "4"]
+    assert _com_log_de_memoria(["--log-verbosity=5"]) == ["--log-verbosity=5"]

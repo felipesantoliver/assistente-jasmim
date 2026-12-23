@@ -13,6 +13,15 @@ O Assistente Jasmim é licenciado sob MIT. Este arquivo lista o que ele usa. Só
 
 `typing_extensions` usa a PSF-2.0, uma licença permissiva que não está na lista MIT/BSD/ISC/Apache-2.0. **Sinalizada para aprovação** (decisão em aberto 7 em `DECISOES.md`).
 
+## Programas do sistema chamados no Linux (não distribuídos)
+
+| Programa | Licença | Uso |
+|---|---|---|
+| bubblewrap (`bwrap`) | LGPL-2.0-or-later | isolador do executor, se já estiver instalado |
+| util-linux (`unshare`, `prlimit`) | GPL-2.0-or-later e outras | isolador reserva e limite de memória |
+
+São executados como processos separados, sem ligação nem redistribuição. No Windows, o isolamento usa só APIs do sistema e o `icacls`.
+
 ## Dependências de desenvolvimento (não distribuídas)
 
 pytest (MIT), pluggy (MIT), iniconfig (MIT), packaging (Apache-2.0 ou BSD-2-Clause), Pygments (BSD-2-Clause), ruff (MIT).

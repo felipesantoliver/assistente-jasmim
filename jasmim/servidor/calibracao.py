@@ -39,6 +39,16 @@ class CalibracaoFalhou(RuntimeError):
         self.tentativas = tentativas
 
 
+def _com_log_de_memoria(extras: list[str]) -> list[str]:
+    """As linhas 'buffer size' saem no nível 4 do llama.cpp; o padrão do servidor é 3.
+
+    Só a calibração pede esse nível (os prompts dela são sintéticos).
+    """
+    flags = ("-lv", "--verbosity", "--log-verbosity")
+    ja_tem = any(e.split("=")[0] in flags for e in extras)
+    return extras if ja_tem else [*extras, "-lv", "4"]
+
+
 def candidatos(cfg: Config) -> list[tuple[int, int]]:
     """Pares (contexto, camadas) a tentar. No backend CPU as camadas são sempre 0."""
     if cfg.servidor.backend == "cpu":
@@ -47,7 +57,7 @@ def candidatos(cfg: Config) -> list[tuple[int, int]]:
 
 
 def parse_buffers(log: str) -> dict[str, float]:
-    """Soma, por dispositivo, os 'buffer size = N MiB' do log (estimativa, formato a confirmar)."""
+    """Soma, por dispositivo, os 'buffer size = N MiB' do log (estimativa)."""
     soma: dict[str, float] = {}
     for achado in PADRAO_BUFFER.finditer(log):
         soma[achado["dev"]] = soma.get(achado["dev"], 0.0) + float(achado["mib"])
@@ -146,7 +156,7 @@ def calibrar(
             log_path=cfg.dados.logs / f"llama-server-{ctx}-{ngl}.log",
             host=cfg.servidor.host,
             porta=cfg.servidor.porta,
-            extras=extras_totais,
+            extras=_com_log_de_memoria(extras_totais),
             timeout_inicio_s=cfg.servidor.inicio_timeout_s,
             cwd=cwd,
         )

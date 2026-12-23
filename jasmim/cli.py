@@ -10,7 +10,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from jasmim import __version__, i18n
+from jasmim import __version__, cli_diagnostico, i18n
 from jasmim.config import IDIOMAS, Config, ConfigInvalida, carregar_config
 from jasmim.dados import gravar_estado, ler_estado
 from jasmim.eventos import Emissor, Evento
@@ -304,6 +304,7 @@ def _construir_parser() -> argparse.ArgumentParser:
     calibra = sub.add_parser("calibrar", help=t("cli.ajuda.calibrar"))
     calibra.add_argument("--extras", help=t("cli.ajuda.extras"))
     calibra.set_defaults(func=cmd_calibrar)
+    cli_diagnostico.registrar(sub, cmd_sobre)
     return parser
 
 
