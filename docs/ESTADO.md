@@ -1,31 +1,31 @@
 # Estado da fase 1 (Núcleo), 2026-12-22
 
 ## Feito (lotes 1 e 2), validado no Windows 11
-- Esqueleto, configuração, i18n pt/en, eventos, download com SHA-256, instalador do llama-server b13563, gerenciador, calibração, cliente com json_schema, CLI.
-- No seu PC: 86 passed, 1 skipped; 87 passed com o teste real das flags (JASMIM_TESTE_REAL=1); ruff limpo.
-- Modelo anterior (unsloth Q4_K_M): SHA-256 confere com o Hugging Face; calibração real na RX 580: contexto 12288, 99 camadas, 16,1 tokens/s, prefill ~94 tokens/s a 1,3K tokens, prefixo reaproveitado (1273 em cache; 13,7 s caiu para 0,56 s), raciocínio desligável.
-- Dados do app agora em D:\Downloads\Jasmim\dados (JASMIM_DADOS).
+- Esqueleto, configuração, i18n pt/en, eventos, download com SHA-256, instalador do llama-server b13563, gerenciador, calibração, cliente com json_schema, CLI, teste com o modelo real.
+- No seu PC: 88 passed, 4 skipped; ruff limpo; teste real das flags e do esquema passam com JASMIM_TESTE_REAL=1.
+- Dados em D:\Downloads\Jasmim\dados (JASMIM_DADOS). Repositório privado.
 
-## Decisão 28: modelo padrão Qwen3.5-9B-Uncensored-Q4_K_M
-- bowmanslayer/Qwen3.5-9B-Uncensored-GGUF (abliteration por terceiro; Apache-2.0 declarada). SHA-256 lido na página do arquivo; tamanho "5.78 GB".
-- Repositório será privado (aviso do autor sobre terceiros). Texto do aviso no NOTICE.md.
-- Aceite final depende dos testes abaixo; o modelo anterior volta por usuario.toml.
+## Decisão 28 aceita: modelo padrão Qwen3.5-9B-Uncensored-Q4_K_M
+Testes A/B no seu PC (RX 580, llama.cpp b13563 Vulkan, contexto 12288, 99 camadas):
+- Geração: 16,66 tok/s (Uncensored) e 16,14 (unsloth). Prefill a ~5K tokens: 71,9 e 71,8 tok/s.
+- Prefixo reaproveitado nos dois (5076 de 5094 tokens em cache); raciocínio desligável nos dois.
+- json_schema válido 10/10 (formato openai) e 4/4 (plano) nos dois.
+- SHA-256 confere com o Hugging Face; arquivo com 5780090720 bytes (fixado no padrao.toml).
+- Prefill cai com o tamanho: ~94 tok/s a 1,3K tokens e ~72 a 5K; 8 a 12K não foi medido.
+
+## Achados que entram no lote 3
+- Validade não é acerto: nos dois modelos só 4 de 10 ações foram as esperadas (respondeu concluir em vez de usar ferramenta; "Arrume o sistema" não gerou pergunta). Prompts de papel com regras e exemplos; medir a ação correta.
+- Pacote de contexto: prefixo estável <= ~2K tokens, parte dinâmica <= ~3K, teto ~5K.
+- Prefixo comum (sistema + ferramentas) primeiro; texto do papel depois, para trocar de papel não invalidar o cache.
 
 ## Pendências
-1. Testes A/B no seu PC: calibração com prefixo de ~5K tokens e tests/test_modelo_real.py nos dois modelos.
-2. Fixar tamanho_bytes do arquivo novo depois do download.
-3. Ver o início do log do llama-server (VRAM estimada deu 0 MiB; nenhuma linha de buffer foi achada).
-4. CI do GitHub (Linux e Windows): resultado ainda não visto.
-5. Aprovar typing_extensions (PSF-2.0).
-
-## Não verificado
-- Formato json_schema e raciocínio desligado com o modelo novo.
-- Reaproveitamento de prefixo a 5 a 12K tokens.
-- Repositório privado: o download do ZIP por Invoke-WebRequest deixa de funcionar.
+1. Início do log do llama-server (VRAM estimada segue 0 MiB; formato do log a conferir).
+2. CI do GitHub (Linux e Windows): resultado ainda não visto.
+3. Aprovar typing_extensions (PSF-2.0).
+4. Apagar o usuario.toml de teste (prefixo_chars = 24000) e, se quiser, o modelo unsloth (5,4 GB; é o plano B).
 
 ## Próximo passo
-Lote 3 (orquestrador, ferramentas, executor isolado, índice), depois dos testes.
-Prefixo comum (sistema + ferramentas) primeiro, texto do papel depois, para trocar de papel não invalidar o cache.
+Lote 3A: índice, 7 ferramentas e executor isolado. Depois 3B (orquestrador) e lote 4 (verificação e medição).
 
 ## Arquivos tocados nesta sessão
-config/padrao.toml, jasmim/config.py (aceita BOM), tests/ (falso_llama_server, test_config, test_modelo_real), NOTICE.md, docs/ESTADO.md, DECISOES.md.
+config/padrao.toml (tamanho_bytes), docs/ESTADO.md, DECISOES.md.
