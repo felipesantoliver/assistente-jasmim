@@ -23,7 +23,34 @@ class ErroCliente(RuntimeError):
 
 class RespostaInvalida(ErroCliente):
     """O modelo respondeu, mas não no formato pedido. `codigo`: conteudo_vazio,
-    truncado, json_invalido, esquema_invalido."""
+    truncado, json_invalido, esquema_invalido, formato."""
+
+    uso_prompt = 0
+    uso_saida = 0
+
+
+# A b13563 devolve HTTP 500 quando a saída não fecha o formato pedido (ex.: corte por tokens).
+_ERRO_DE_FORMATO = "does not match the expected"
+
+
+@dataclass(frozen=True)
+class Amostragem:
+    temperatura: float = 0.0
+    top_p: float | None = None
+    top_k: int | None = None
+    presence_penalty: float | None = None
+    semente: int | None = None
+
+    def campos(self) -> dict[str, Any]:
+        """Só o que foi definido; o resto fica no padrão do servidor."""
+        valores = {
+            "temperature": self.temperatura,
+            "top_p": self.top_p,
+            "top_k": self.top_k,
+            "presence_penalty": self.presence_penalty,
+            "seed": self.semente,
+        }
+        return {chave: valor for chave, valor in valores.items() if valor is not None}
 
 
 @dataclass(frozen=True)
@@ -64,11 +91,17 @@ def _timings(bruto: dict[str, Any]) -> Timings:
 
 class ClienteLlama:
     def __init__(
-        self, base_url: str, *, timeout_s: float = 600.0, formato_esquema: str = "openai"
+        self,
+        base_url: str,
+        *,
+        timeout_s: float = 600.0,
+        formato_esquema: str = "openai",
+        chave: str = "",
     ) -> None:
         self.base_url = base_url.rstrip("/")
         self.timeout_s = timeout_s
         self.formato_esquema = formato_esquema
+        self._chave = chave  # chave de sessão do llama-server local; só em memória
 
     def saude(self) -> bool:
         try:
@@ -85,18 +118,23 @@ class ClienteLlama:
             "json_schema": {"name": nome, "strict": True, "schema": esquema},
         }
 
-    def _enviar(self, carga: dict[str, Any]) -> dict[str, Any]:
+    def _enviar(self, carga: dict[str, Any], timeout_s: float) -> dict[str, Any]:
+        cabecalhos = {"Content-Type": "application/json"}
+        if self._chave:
+            cabecalhos["Authorization"] = f"Bearer {self._chave}"
         pedido = urllib.request.Request(
             f"{self.base_url}/v1/chat/completions",
             data=json.dumps(carga).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
+            headers=cabecalhos,
             method="POST",
         )
         try:
-            with urllib.request.urlopen(pedido, timeout=self.timeout_s) as resposta:
+            with urllib.request.urlopen(pedido, timeout=timeout_s) as resposta:
                 return json.load(resposta)
         except urllib.error.HTTPError as erro:
             corpo = erro.read().decode("utf-8", "replace")
+            if erro.code == 500 and _ERRO_DE_FORMATO in corpo:
+                raise RespostaInvalida("formato", corpo) from erro
             raise ErroCliente(f"http_{erro.code}", corpo) from erro
         except ValueError as erro:
             raise ErroCliente("resposta_invalida", str(erro)) from erro
@@ -112,19 +150,21 @@ class ClienteLlama:
         max_tokens: int = 512,
         temperatura: float = 0.0,
         pensar: bool = False,
+        amostragem: Amostragem | None = None,
+        timeout_s: float | None = None,
     ) -> Resposta:
         """Uma chamada ao modelo. Com `esquema`, exige JSON válido (duas camadas de checagem)."""
         carga: dict[str, Any] = {
             "messages": mensagens,
             "max_tokens": max_tokens,
-            "temperature": temperatura,
+            **(amostragem or Amostragem(temperatura)).campos(),
             "stream": False,
             "cache_prompt": True,
             "chat_template_kwargs": {"enable_thinking": pensar},
         }
         if esquema is not None:
             carga["response_format"] = self._formato(esquema, nome_esquema)
-        bruto = self._enviar(carga)
+        bruto = self._enviar(carga, timeout_s or self.timeout_s)
         try:
             escolha = bruto["choices"][0]
             mensagem = escolha["message"]
@@ -135,7 +175,12 @@ class ClienteLlama:
         uso = bruto.get("usage") or {}
         dados = None
         if esquema is not None:
-            dados = self._validar(texto, escolha.get("finish_reason"), esquema)
+            try:
+                dados = self._validar(texto, escolha.get("finish_reason"), esquema)
+            except RespostaInvalida as erro:
+                erro.uso_prompt = int(uso.get("prompt_tokens") or 0)
+                erro.uso_saida = int(uso.get("completion_tokens") or 0)
+                raise
         return Resposta(
             texto=texto,
             dados=dados,

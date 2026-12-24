@@ -1,4 +1,4 @@
-"""Linha de comando da fase 1: modelo, servidor e calibração."""
+"""Linha de comando da fase 1: modelo, servidor, calibração, tarefa e conversa."""
 
 from __future__ import annotations
 
@@ -10,14 +10,14 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from jasmim import __version__, cli_diagnostico, i18n
+from jasmim import __version__, cli_diagnostico, cli_tarefa, i18n
 from jasmim.config import IDIOMAS, Config, ConfigInvalida, carregar_config
 from jasmim.dados import gravar_estado, ler_estado
 from jasmim.eventos import Emissor, Evento
 from jasmim.i18n import t
 from jasmim.nucleo.cliente import ClienteLlama
-from jasmim.servidor import binario, download
-from jasmim.servidor.calibracao import CalibracaoFalhou, calibrar, ler_calibracao
+from jasmim.servidor import binario, download, sessao
+from jasmim.servidor.calibracao import CalibracaoFalhou, calibrar
 from jasmim.servidor.download import ErroDownload
 from jasmim.servidor.gerenciador import ServidorFalhou, ServidorLlama
 
@@ -40,22 +40,6 @@ def _barra(rotulo: str) -> Callable[[int, int | None], None]:
     return mostrar
 
 
-def _comando_base(cfg: Config) -> list[str] | None:
-    if cfg.servidor.comando:
-        return list(cfg.servidor.comando)
-    caminho = binario.localizar(cfg.dados, cfg.servidor.llama_cpp_tag, cfg.servidor.backend)
-    return [str(caminho)] if caminho else None
-
-
-def _cwd(cfg: Config, comando: list[str]) -> Path | None:
-    return None if cfg.servidor.comando else Path(comando[0]).parent
-
-
-def _modelo_registrado(cfg: Config) -> Path | None:
-    caminho = ler_estado(cfg.dados).get("modelo_arquivo")
-    return Path(caminho) if caminho and Path(caminho).is_file() else None
-
-
 def _mostrar_evento(evento: Evento) -> None:
     if evento.tipo == "progresso":
         print(t(evento.dados["mensagem"], **evento.dados.get("params", {})))
@@ -63,7 +47,7 @@ def _mostrar_evento(evento: Evento) -> None:
 
 def cmd_sobre(args: argparse.Namespace, cfg: Config) -> int:
     estado = ler_estado(cfg.dados)
-    comando = _comando_base(cfg)
+    comando = sessao.comando_base(cfg)
     sistema = f"{platform.system()} {platform.release()} ({platform.machine()})"
     print(t("sobre.titulo"))
     print(t("sobre.versao", valor=__version__))
@@ -150,22 +134,15 @@ def cmd_servidor_instalar(args: argparse.Namespace, cfg: Config) -> int:
     return 0
 
 
-def _parametros(cfg: Config) -> tuple[int, int]:
-    calibracao = ler_calibracao(cfg.dados)
-    if calibracao:
-        return int(calibracao["ctx"]), int(calibracao["ngl"])
-    return cfg.calibracao.candidatos[0]
-
-
 def cmd_servidor_iniciar(args: argparse.Namespace, cfg: Config) -> int:
-    modelo, comando = _modelo_registrado(cfg), _comando_base(cfg)
+    modelo, comando = sessao.modelo_registrado(cfg), sessao.comando_base(cfg)
     if modelo is None:
         print(t("servidor.sem_modelo"), file=sys.stderr)
         return 1
     if comando is None:
         print(t("servidor.sem_binario"), file=sys.stderr)
         return 1
-    ctx, ngl = _parametros(cfg)
+    ctx, ngl = sessao.parametros(cfg)
     servidor = ServidorLlama(
         comando_base=comando,
         modelo=modelo,
@@ -174,9 +151,9 @@ def cmd_servidor_iniciar(args: argparse.Namespace, cfg: Config) -> int:
         log_path=cfg.dados.logs / "llama-server.log",
         host=cfg.servidor.host,
         porta=cfg.servidor.porta,
-        extras=cfg.servidor.extras,
+        extras=(*cfg.servidor.flags, *cfg.servidor.extras),
         timeout_inicio_s=cfg.servidor.inicio_timeout_s,
-        cwd=_cwd(cfg, comando),
+        cwd=sessao.pasta_do_comando(cfg, comando),
     )
     print(t("servidor.iniciando"))
     try:
@@ -241,7 +218,7 @@ def _imprimir_resultado(r: dict) -> None:
 
 
 def cmd_calibrar(args: argparse.Namespace, cfg: Config) -> int:
-    modelo, comando = _modelo_registrado(cfg), _comando_base(cfg)
+    modelo, comando = sessao.modelo_registrado(cfg), sessao.comando_base(cfg)
     if modelo is None:
         print(t("servidor.sem_modelo"), file=sys.stderr)
         return 1
@@ -258,7 +235,7 @@ def cmd_calibrar(args: argparse.Namespace, cfg: Config) -> int:
             comando_base=comando,
             extras=extras,
             emissor=emissor,
-            cwd=_cwd(cfg, comando),
+            cwd=sessao.pasta_do_comando(cfg, comando),
         )
     except CalibracaoFalhou:
         print(t("calibracao.falhou", logs=cfg.dados.logs), file=sys.stderr)
@@ -305,6 +282,7 @@ def _construir_parser() -> argparse.ArgumentParser:
     calibra.add_argument("--extras", help=t("cli.ajuda.extras"))
     calibra.set_defaults(func=cmd_calibrar)
     cli_diagnostico.registrar(sub, cmd_sobre)
+    cli_tarefa.registrar(sub)
     return parser
 
 

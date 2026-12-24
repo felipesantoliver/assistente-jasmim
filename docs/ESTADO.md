@@ -1,34 +1,33 @@
-# Estado da fase 1 (Núcleo), 2026-12-23
+# Estado da fase 1 (Núcleo), 2026-12-24
 
-## Lotes 1 e 2: prontos e validados no Windows 11
-Modelo padrão: Qwen3.5-9B-Uncensored-Q4_K_M (decisão 28). Medido: ~16,7 tok/s, prefill ~72 a ~94 tok/s, prefixo reaproveitado.
-
-## Lote 3A: feito, verificado só no Linux
-- Índice (FTS5 + ast, incremental, .gitignore), 7 ferramentas, três níveis de permissão, eventos.
-- Executor: bwrap, unshare, AppContainer, modo parcial; escolha por auto-teste.
-- `jasmim diagnostico-isolamento` e `jasmim diagnostico`. CONTRATO.md 0.2.
-- VRAM 0 MiB: causa achada (linhas de buffer exigem `-lv 4` na b13563); a calibração passa a flag.
-- Linux: ruff limpo; pytest 143 passed, 5 skipped (Python 3.12 e 3.11).
+## Feito
+- Lotes 1 e 2: validados no Windows 11. Lote 3A: validado no Windows (DECISOES.md, 2026-12-23).
+- Lote 3B: esquemas das ações, prompts pt/en por papel, pacote de contexto, caderno, orçamento,
+  orquestrador A/B, modos Conversa e Oficina, `jasmim tarefa` e `jasmim conversa`, chave de sessão,
+  evento `tarefa_concluida`, CONTRATO.md 0.3.
+- Linux: ruff limpo; pytest 178 passed, 9 skipped. CLI e gramática conferidas no llama-server
+  b13563 (CPU) com um modelo de pesos aleatórios.
 
 ## Não verificado
-- AppContainer, Job Object, icacls e o resto de `execucao/windows.py` e `win_api.py`: nunca executados (o Wine falhou no ambiente). Só checagem de tipos e tamanho das estruturas.
-- Testes no Windows e a CI nova.
-- VRAM com Vulkan na RX 580 (provado só com o binário CPU e um modelo minúsculo).
+- Lote 3B no Windows, na CI e com o modelo real: ação correta, 3 pedidos, amostragem, cache entre papéis.
+- AppContainer: reprovado no PC de teste (pendência 9).
+
+## Decisões novas (38 a 46)
+Modos Conversa e Oficina; ações sem sobreposição; system/user para o cache; tetos de saída; caderno
+escrito pelo código; heurísticas do B; flags e chave do llama-server; temperatura 0 até medir;
+evento `tarefa_concluida`.
 
 ## Pendências
-1. **O repositório está PÚBLICO**. Torne-o privado ou troque o modelo padrão (decisão 28 e NOTICE.md).
-2. Rodar no Windows: pytest, diagnostico-isolamento, calibrar, diagnostico; ver a CI.
-3. Aprovar typing_extensions (PSF-2.0).
-4. Confirmar a decisão 32 (sem isolamento total: parcial com confirmação, ou recusar).
-5. README ainda descreve só os lotes 1 e 2.
-
-## Achados que entram no lote 3B
-- Nos dois modelos só 4 de 10 ações foram as esperadas: prompts de papel com regras e exemplos.
-- Prefixo estável <= ~2K tokens, parte dinâmica <= ~3K; prefixo comum primeiro, papel depois.
+1. Rodar no PC: pytest, test_modelo_real, os 3 pedidos, test_modelo_amostragem; ver a CI.
+2. Escolher a amostragem padrão pelo resultado.
+3. AppContainer (pendência 9), decisão 32 e typing_extensions.
+4. `jasmim servidor iniciar` ainda sem chave de API.
+5. Repositório público com o modelo "Uncensored" como padrão: ver NOTICE.md.
 
 ## Próximo passo
-Fechar o 3A no Windows. Depois 3B (orquestrador, papéis, caderno) e lote 4 (verificação e medição).
+Trazer as saídas do PC, ajustar prompts e amostragem, e então o lote 4 (verificação em 3 tentativas,
+desfazer e medição das 25 tarefas).
 
 ## Arquivos tocados
-jasmim/{indice,ferramentas,execucao}/, segredos.py, erros.py, diagnostico.py, cli*.py, config.py,
-eventos.py, i18n/, servidor/calibracao.py, config/padrao.toml, tests/, ci.yml, docs/, DECISOES.md, NOTICE.md.
+jasmim/nucleo/, jasmim/servidor/{sessao,calibracao}.py, cli.py, cli_tarefa.py, config.py, eventos.py,
+i18n/, config/padrao.toml, prompts/, tests/, docs/, README.md, NOTICE.md.

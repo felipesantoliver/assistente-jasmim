@@ -39,6 +39,6 @@ pytest (MIT), pluggy (MIT), iniconfig (MIT), packaging (Apache-2.0 ou BSD-2-Clau
 
 É uma versão do Qwen3.5-9B com a recusa de conteúdo removida por "abliteration", convertida para GGUF e quantizada por um terceiro (bowmanslayer). Não é um lançamento oficial da Qwen e não tem vínculo com a Qwen ou a Alibaba Cloud. O autor declara Apache-2.0, herdada do Qwen/Qwen3.5-9B, e avisa que o modelo não tem filtro de conteúdo, que a remoção da recusa não está provada como completa e que não é indicado para entregar a terceiros sem uma camada de segurança própria. Quem usa responde pelo que gera e pela conformidade com as leis do seu país.
 
-Este repositório é mantido privado por esse motivo. **Se ele for aberto ao público, volte o modelo padrão para uma variante com alinhamento de segurança (a alternativa acima) e reveja este aviso.**
+O repositório fica **público** até o projeto ser finalizado e depois passa a privado (decisão 37). Ele não distribui o modelo, só o endereço e o SHA-256 de onde baixá-lo. Enquanto estiver público, a alternativa com alinhamento de segurança (acima) pode ser escolhida por `usuario.toml`.
 
 As licenças do modelo e dos binários serão listadas na tela Sobre da interface (fase 2).

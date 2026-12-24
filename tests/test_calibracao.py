@@ -92,7 +92,7 @@ def test_raciocinio_que_nao_desliga_e_velocidade_baixa(cfg, cmd_falso, modelo_fa
 
 def test_extras_chegam_ao_servidor_e_ao_resultado(cfg, cmd_falso, modelo_falso):
     r = calibrar(cfg, modelo=modelo_falso, comando_base=cmd_falso, extras=["-cms", "0"])
-    assert r["extras"] == ["-cms", "0"]
+    assert r["extras"] == [*cfg.servidor.flags, "-cms", "0"]  # as fixas do app vêm antes
 
 
 def test_nenhuma_combinacao_funciona(cfg, cmd_falso, modelo_falso, monkeypatch):

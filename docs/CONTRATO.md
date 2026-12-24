@@ -1,6 +1,6 @@
-# Contrato núcleo ↔ interface (versão 0.2)
+# Contrato núcleo ↔ interface (versão 0.3)
 
-Este documento vale mais que os `PLANO-*.md`. Versão 0.2 (lote 3A da fase 1): define os **eventos**, os **arquivos de dados**, o **uso do llama-server**, as **ferramentas**, as **permissões** e o **executor**. Os esquemas das ações do modelo e os endpoints locais para a interface entram nos lotes 3B e 4. O que o código implementa está em `jasmim/eventos.py` (esquemas em `ESQUEMAS_DADOS`).
+Este documento vale mais que os `PLANO-*.md`. Versão 0.3 (lote 3B da fase 1): eventos, arquivos de dados, uso do llama-server, ferramentas, permissões, executor, **modos de uso**, **ações do modelo**, **pacote de contexto**, **caderno** e **orçamentos**. Endpoints locais para a interface e relatório de medição ainda faltam. Eventos: `jasmim/eventos.py`; ações: `jasmim/nucleo/esquemas.py`.
 
 ## 1. Eventos
 
@@ -26,6 +26,9 @@ Textos para o usuário nunca vão prontos: `titulo` e `mensagem` são **chaves i
 | `pedido_confirmacao` | **id**, **acao**, **descricao**, **opcoes** (≥ 1) |
 | `pergunta` | **id**, **pergunta**, **opcoes** (2 a 4), **texto_livre** |
 | `progresso` | **fase**, **mensagem** (chave), params, fracao (0 a 1 ou nulo) |
+| `tarefa_concluida` | **estado**, **texto**, **modo** (`conversa` ou `oficina`), **chamadas**, **tokens_entrada**, **tokens_saida**, **duracao_s**, arquivos |
+
+`tarefa_concluida` leva a resposta final; é o último evento de cada pedido. Seu `texto` é pronto (do modelo, ou já traduzido pelo código quando a tarefa para). No modo Conversa, `estado=precisa_oficina` pede à interface o botão de troca de modo, e `texto` diz o que precisa ser feito.
 
 `pergunta` e `progresso` são extensões em relação ao `PLANO-nucleo.md` (seção 15). `progresso`: serve à splash screen ("Carregando modelo", "Calibrando") e aos downloads.
 
@@ -55,11 +58,15 @@ Ficam na pasta de dados: `JASMIM_DADOS`, senão `%LOCALAPPDATA%\Jasmim` (Windows
 
 ## 3. Uso do llama-server
 
-Linha de comando: `-m`, `-c`, `-ngl`, `--host`, `--port`, `-np 1`, `--no-webui`, mais `servidor.extras` (e `-lv 4` só na calibração). Todas conferidas na ajuda do binário oficial da tag fixada (`tests/test_llama_server_real.py`).
+Linha de comando: `-m`, `-c`, `-ngl`, `--host`, `--port`, `-np 1`, `--no-webui`, mais as flags fixas `--cache-ram` (`servidor.cache_ram_mib`, 512), `--ctx-checkpoints` (`servidor.ctx_checkpoints`, 8) e `--cors-origins localhost`, depois `servidor.extras` (e `-lv 4` só na calibração). Todas conferidas na ajuda do binário oficial da tag fixada (`tests/test_llama_server_real.py`).
 
 Endpoints: `GET /health` (200 quando o modelo carregou; 503 enquanto carrega) e `POST /v1/chat/completions`, sempre sem streaming nesta versão.
 
-Campos enviados: `messages`, `max_tokens`, `temperature`, `stream=false`, `cache_prompt=true`, `chat_template_kwargs.enable_thinking` e, quando há esquema, `response_format`. Formato `openai`: `{"type":"json_schema","json_schema":{"name","strict":true,"schema"}}`; formato `plano`: `{"type":"json_schema","schema"}` (escolha em `cliente.formato_esquema`). **Ainda não conferidos contra um servidor real** com o modelo.
+**Chave de sessão:** `jasmim tarefa` e `jasmim conversa` sobem o próprio servidor, numa porta livre, com uma chave aleatória em `LLAMA_API_KEY` (variável de ambiente só do processo do servidor; fica em memória) e a mandam em `Authorization: Bearer`. `jasmim servidor iniciar` continua sem chave.
+
+Campos enviados: `messages`, `max_tokens`, `temperature`, `top_p`, `top_k`, `presence_penalty`, `seed` (os quatro últimos só quando definidos), `stream=false`, `cache_prompt=true`, `chat_template_kwargs.enable_thinking` e, quando há esquema, `response_format`. Formato `openai`: `{"type":"json_schema","json_schema":{"name","strict":true,"schema"}}`; formato `plano`: `{"type":"json_schema","schema"}` (escolha em `cliente.formato_esquema`). No PC de teste, os dois formatos deram JSON válido em 10 de 10 (b13563).
+
+Na b13563, a saída que não fecha o formato pedido (cortada por tokens, por exemplo) pode vir como **HTTP 500** `does not match the expected ... format`; o cliente trata como `RespostaInvalida("formato")`. Na gramática, `maxLength` acima de 2000 vira "sem limite"; o limite real é cobrado pelo `jsonschema`.
 
 Campos lidos: `choices[0].message.content`, `reasoning_content`, `finish_reason`, `usage` e `timings` (`prompt_n`, `prompt_ms`, `prompt_per_second`, `predicted_n`, `predicted_ms`, `predicted_per_second`, `cache_n`).
 
@@ -67,7 +74,8 @@ Campos lidos: `choices[0].message.content`, `reasoning_content`, `finish_reason`
 
 - **Download** (`ErroDownload.codigo`, texto em `erro.<codigo>`): `hash_invalido`, `tamanho_invalido`, `espaco_insuficiente`, `rede`, `plataforma`, `sha_binario_ausente`, `zip_inseguro`, `binario_ausente`.
 - **Servidor** (`ServidorFalhou.causa`): `oom`, `saiu`, `timeout`, `nao_iniciou`.
-- **Cliente** (`ErroCliente.codigo`): `conexao`, `http_<n>`, `resposta_invalida`. Subtipo `RespostaInvalida`: `conteudo_vazio`, `truncado`, `json_invalido`, `esquema_invalido`.
+- **Cliente** (`ErroCliente.codigo`): `conexao`, `http_<n>`, `resposta_invalida`. Subtipo `RespostaInvalida`: `conteudo_vazio`, `truncado`, `json_invalido`, `esquema_invalido`, `formato`.
+- **Tarefa** (`estado`): `concluida`, `precisa_oficina`, `verificacao_falhou`, `pergunta`, `sem_resposta`, `repetida`, `resposta_invalida`, `erro_modelo`, `orcamento_chamadas`, `orcamento_tempo`, `orcamento_tokens`.
 - **CLI**: 0 sucesso, 1 falha, 2 configuração inválida.
 
 ## 5. Ferramentas
@@ -117,6 +125,66 @@ Limites: tempo, memória (Linux: `prlimit` e vigia da árvore; Windows: Job Obje
 
 **Diagnóstico:** `jasmim diagnostico-isolamento` (0 se o executor roda, mesmo parcial) e `jasmim diagnostico` (sistema, calibração, isolamento e início do log, com a pasta do usuário trocada por `~`).
 
-## 8. A definir (lotes 3B e 4)
+## 8. Modos de uso e configurações
 
-Esquemas das ações do modelo (`usar_ferramentas`, `precisa`, `concluir`, `perguntar`), endpoints locais da interface, formato do caderno da tarefa e do relatório de medição.
+O usuário escolhe o **modo**; nada troca de modo sozinho.
+
+| Modo | Comando | Ações | Chamadas |
+|---|---|---|---|
+| `conversa` (padrão da interface) | `jasmim conversa "<pedido>" [--pasta P]` | `responder`, `oficina` | 1 (mais 1 nova tentativa só se vier fora do formato) |
+| `oficina` | `jasmim tarefa "<pedido>" --pasta P [--modo A\|B]` | conforme o papel | 8 por tarefa |
+
+**Conversa** não escreve nem executa: o esquema não tem essas ações e a validação as recusa. O código anexa, só para leitura, até 2 arquivos citados no pedido. Com `oficina`, o resultado é `precisa_oficina` e o programa pergunta se deve trocar.
+
+**Oficina** é o laço do orquestrador: escolher ação, executar, observar, repetir até concluir ou estourar o orçamento. `--modo A|B` é a **configuração**: A = um agente único; B = papéis.
+
+| Papel | Ações | Chamadas | Última chamada |
+|---|---|---|---|
+| `agente` (A) | precisa, usar_ferramentas, perguntar, concluir | 8 | |
+| `planejador` | precisa, perguntar, plano | 4 | só plano |
+| `explorador` | precisa, achados | 3 | só achados |
+| `editor` | precisa, usar_ferramentas, perguntar, concluir | 8 | |
+| `revisor` | precisa, usar_ferramentas, concluir | 2 | só concluir |
+
+O limite de 8 vale para a soma dos papéis. Heurísticas do B (no código): **planejador** se a pasta não tem código, o pedido é criar programa ou projeto, ou é grande (mais de 400 caracteres, 3 itens de lista, "projeto inteiro", "refatore"); senão **explorador** se o pedido não cita arquivo nem função ou classe existente; **editor** sempre; **revisor** se mudaram mais de 2 arquivos ou mais de 40 linhas.
+
+## 9. Ações do modelo
+
+Cada chamada devolve um objeto com `acao` primeiro; o esquema (`oneOf`) só contém as ações permitidas e é o mesmo usado na gramática e na validação.
+
+| `acao` | Campos | Efeito no código |
+|---|---|---|
+| `precisa` | `consultas`: 1 a 3 `{ferramenta: ver\|buscar, args}` | roda as consultas |
+| `usar_ferramentas` | `chamadas`: 1 a 3 `{ferramenta: criar_arquivo\|substituir_trecho\|executar\|entregar_arquivos, args}` | roda em ordem; se uma falhar, pula as seguintes |
+| `perguntar` | `pergunta` (até 300), `opcoes` (2 a 4, até 100, sem repetir) | chama `perguntar_usuario` |
+| `concluir` | `resumo` (até 1200) | verifica (se gravou algo) e encerra |
+| `plano` | `passos`: 1 a 8 textos | vão para o caderno |
+| `achados` | `resumo` (até 2000) | vão para o caderno |
+| `responder` | `texto` (até 8000) | resposta do modo Conversa |
+| `oficina` | `motivo` (até 300) | oferta de troca de modo |
+
+`args` segue o esquema de cada ferramenta (seção 5). **Repetição:** chamada igual, sem nada gravado desde a anterior e com o resultado ainda visível no prompt, não roda; duas ações seguidas só de repetidas encerram (`repetida`). **Resposta inválida:** uma nova tentativa com aviso; se veio cortada onde há `criar_arquivo`, com o teto maior.
+
+## 10. Pacote de contexto
+
+Duas mensagens: `system` = `prompts/<idioma>/sistema.md` (regras e ferramentas), **idêntico em todos os papéis e modos**; `user` = `prompts/<idioma>/<papel>.md` + parte dinâmica. A b13563 cria um checkpoint antes da última mensagem de usuário, o que permite ao modelo híbrido reaproveitar o `system`.
+
+Parte dinâmica, nesta ordem: data, pedido, plano, achados, arquivos alterados, passos antigos (uma linha cada), observações recentes inteiras, aviso, pedido de JSON. Orçamento estimado (3,5 caracteres por token): parte dinâmica até 3000 tokens, pacote até ~5000.
+
+Variáveis dos prompts: `{{nome_assistente}}`, `{{nome_usuario}}`, `{{nivel_tecnico}}`, `{{tom}}`, `{{modelo_nome}}` (tabelas `[perfil]` e `[modelo]`).
+
+## 11. Caderno da tarefa
+
+`.agente/caderno.md`, reescrito pelo código a cada passo, sem segredos conhecidos, com quatro seções: **Objetivo** (o pedido, até 4000 caracteres), **Achados** (do explorador e uma linha por observação, as 20 últimas), **Arquivos tocados** e **Próximos passos** (o plano). Os títulos saem no idioma escolhido.
+
+## 12. Orçamentos, amostragem e verificação
+
+`[tarefa]`: 8 chamadas, 600 s (a espera por resposta do usuário não conta), 6000 tokens gerados; por chamada, 2048 onde `criar_arquivo` é permitido, 512 nas demais e 1024 na Conversa. O tempo é conferido entre chamadas; uma ferramenta em andamento termina pelo próprio limite. A estimativa por passo vem de `calibracao.json`.
+
+`[amostragem]`: temperatura 0 até o resultado de `tests/test_modelo_amostragem.py`. Raciocínio desligado em todos os papéis (`--pensar-planejador` liga só no planejador, para medição).
+
+`Verificador.verificar(ctx, arquivos) -> Verificacao(ok, resumo)`: nesta versão é nulo (sempre ok). A verificação real e o desfazer vêm no lote 4.
+
+## 13. A definir
+
+Endpoints locais da interface e formato do relatório de medição (lote 4).

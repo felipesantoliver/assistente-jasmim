@@ -1,11 +1,14 @@
+import os
 import sys
 from pathlib import Path
 
 import pytest
 
 from jasmim import i18n
+from jasmim.config import carregar_config
 from jasmim.dados import Dados
 from jasmim.nucleo.cliente import ClienteLlama
+from jasmim.servidor import sessao
 from jasmim.servidor.gerenciador import ServidorLlama
 
 FALSO = Path(__file__).with_name("falso_llama_server.py")
@@ -52,6 +55,24 @@ def servidor_falso(tmp_path_factory):
     servidor.iniciar()
     yield servidor
     servidor.parar()
+
+
+@pytest.fixture(scope="module")
+def ambiente_real():
+    """(cliente, cfg) com o modelo registrado de verdade. Exige JASMIM_TESTE_REAL=1."""
+    if os.environ.get("JASMIM_TESTE_REAL") != "1":
+        pytest.skip("defina JASMIM_TESTE_REAL=1")
+    i18n.definir_idioma("pt")
+    cfg = carregar_config()
+    modelo, comando = sessao.modelo_registrado(cfg), sessao.comando_base(cfg)
+    if modelo is None or comando is None:
+        pytest.skip("modelo ou llama-server ausente (jasmim sobre)")
+    ctx, ngl = sessao.parametros(cfg)
+    with sessao.servidor_de_tarefa(
+        cfg, modelo=modelo, comando=comando, log="llama-server-teste-real.log"
+    ) as cliente:
+        print(f"\nmodelo: {modelo.name} | contexto {ctx} | camadas na GPU {ngl}")
+        yield cliente, cfg
 
 
 @pytest.fixture

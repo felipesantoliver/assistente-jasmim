@@ -144,7 +144,7 @@ def calibrar(
 ) -> dict[str, Any]:
     """Testa as combinações em ordem; a primeira que sobe e responde vence. Grava o JSON."""
     cfg.dados.garantir()
-    extras_totais = [*cfg.servidor.extras, *extras]
+    extras_totais = [*cfg.servidor.flags, *cfg.servidor.extras, *extras]
     tentativas: list[dict[str, Any]] = []
     for ctx, ngl in candidatos(cfg):
         _progresso(emissor, "calibracao.tentando", ctx=ctx, ngl=ngl)

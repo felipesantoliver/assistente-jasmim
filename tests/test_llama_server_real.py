@@ -17,6 +17,7 @@ pytestmark = [
 ]
 
 FLAGS_USADAS = ["-m", "-c", "-ngl", "--host", "--port", "-np", "--no-webui", "-lv"]
+FLAGS_USADAS += ["--cache-ram", "--ctx-checkpoints", "--cors-origins"]
 
 
 def test_flags_que_o_gerenciador_usa_existem():

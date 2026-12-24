@@ -1,5 +1,6 @@
 """Guardas do repositório: prompts nos dois idiomas, tamanho dos arquivos, estado curto."""
 
+import re
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
@@ -10,13 +11,14 @@ def test_prompts_existem_nos_dois_idiomas_com_as_mesmas_variaveis():
     pt = {p.name for p in (RAIZ / "prompts" / "pt").glob("*.md")}
     en = {p.name for p in (RAIZ / "prompts" / "en").glob("*.md")}
     assert pt == en
-    assert "sistema.md" in pt
+    assert {"sistema.md", "agente.md", "conversa.md"} <= pt
     for nome in pt:
         a = (RAIZ / "prompts" / "pt" / nome).read_text(encoding="utf-8")
         b = (RAIZ / "prompts" / "en" / nome).read_text(encoding="utf-8")
-        for variavel in ("{{nome_assistente}}", "{{nome_usuario}}", "{{modelo_nome}}"):
-            assert variavel in a
-            assert variavel in b
+        assert set(re.findall(r"\{\{(\w+)\}\}", a)) == set(re.findall(r"\{\{(\w+)\}\}", b)), nome
+    sistema = (RAIZ / "prompts" / "pt" / "sistema.md").read_text(encoding="utf-8")
+    for variavel in ("{{nome_assistente}}", "{{nome_usuario}}", "{{modelo_nome}}"):
+        assert variavel in sistema
 
 
 def test_arquivos_python_nao_passam_do_limite():

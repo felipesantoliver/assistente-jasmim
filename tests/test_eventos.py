@@ -13,6 +13,16 @@ EXEMPLOS = {
     "pedido_confirmacao": {"id": "1", "acao": "executar", "descricao": "d", "opcoes": ["sim"]},
     "pergunta": {"id": "1", "pergunta": "?", "opcoes": ["a", "b"], "texto_livre": True},
     "progresso": {"fase": "calibracao", "mensagem": "calibracao.ok", "fracao": 0.5},
+    "tarefa_concluida": {
+        "estado": "concluida",
+        "texto": "Feito.",
+        "modo": "oficina",
+        "chamadas": 2,
+        "tokens_entrada": 900,
+        "tokens_saida": 120,
+        "duracao_s": 12.5,
+        "arquivos": ["a.py"],
+    },
 }
 
 

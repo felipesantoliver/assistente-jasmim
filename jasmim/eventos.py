@@ -88,6 +88,19 @@ ESQUEMAS_DADOS: dict[str, dict[str, Any]] = {
             "texto_livre": {"type": "boolean"},
         },
     ),
+    "tarefa_concluida": _objeto(
+        ["estado", "texto", "modo", "chamadas", "tokens_entrada", "tokens_saida", "duracao_s"],
+        {
+            "estado": _TEXTO,
+            "texto": {"type": "string"},
+            "modo": {"enum": ["conversa", "oficina"]},
+            "chamadas": {"type": "integer", "minimum": 0},
+            "tokens_entrada": {"type": "integer", "minimum": 0},
+            "tokens_saida": {"type": "integer", "minimum": 0},
+            "duracao_s": {"type": "number", "minimum": 0},
+            "arquivos": {"type": "array", "items": _TEXTO},
+        },
+    ),
     "progresso": _objeto(
         ["fase", "mensagem"],
         {

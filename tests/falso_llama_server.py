@@ -11,6 +11,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 ESTADO = {"pronto": False, "ultimo_prompt": "", "chamadas": 0}
 TOK_S = float(os.environ.get("FALSO_TOK_S", "12.5"))
 CACHE = os.environ.get("FALSO_CACHE", "1") == "1"
+# respostas em sequência para os pedidos com esquema (testes de ponta a ponta)
+ROTEIRO: list = []
+if os.environ.get("FALSO_ROTEIRO"):
+    with open(os.environ["FALSO_ROTEIRO"], encoding="utf-8") as arquivo:
+        ROTEIRO = json.load(arquivo)
 
 
 def tokens(texto: str) -> int:
@@ -51,6 +56,10 @@ class Handler(BaseHTTPRequestHandler):
             self._json(404, {"error": "nao encontrado"})
             return
         corpo = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        chave = os.environ.get("LLAMA_API_KEY")
+        if chave and self.headers.get("Authorization") != f"Bearer {chave}":
+            self._json(401, {"error": {"message": "Invalid API Key"}})
+            return
         mensagens = corpo["messages"]
         ultimo = mensagens[-1]["content"]
         ESTADO["chamadas"] += 1
@@ -65,7 +74,9 @@ class Handler(BaseHTTPRequestHandler):
             )
             os._exit(1)
         conteudo = "1, 2, 3"
-        if ultimo.startswith("@@resposta:"):
+        if "response_format" in corpo and ROTEIRO:
+            conteudo = json.dumps(ROTEIRO.pop(0), ensure_ascii=False)
+        elif ultimo.startswith("@@resposta:"):
             conteudo = ultimo[len("@@resposta:") :]
         elif "response_format" in corpo:
             formato = corpo["response_format"]

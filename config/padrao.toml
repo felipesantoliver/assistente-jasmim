@@ -23,6 +23,8 @@ host = "127.0.0.1"
 porta = 8080                  # se estiver ocupada, uma porta livre é escolhida
 inicio_timeout_s = 300
 extras = []                   # avançado: flags extras do llama-server
+cache_ram_mib = 512           # --cache-ram (o padrão do llama.cpp é 8192 MiB)
+ctx_checkpoints = 8           # --ctx-checkpoints (o padrão do llama.cpp é 32)
 comando = []                  # avançado: substitui o llama-server baixado
 
 # SHA-256 dos assets oficiais da tag acima (página de releases do GitHub).
@@ -51,3 +53,24 @@ saida_max_chars = 4000        # o que passa disso vira início + fim
 # "parcial" = executa, sinalizado, sempre pedindo confirmação | "recusar" = não executa
 sem_isolamento = "parcial"
 python = ""                   # interpretador dos comandos ("" = o do app)
+
+[tarefa]
+max_chamadas = 8              # chamadas ao modelo por tarefa (Oficina)
+tempo_s = 600                 # tempo por tarefa; não conta a espera pelo usuário
+tokens_saida_total = 6000     # tokens gerados por tarefa
+tokens_acao = 512             # teto de uma chamada sem criar_arquivo
+tokens_arquivo = 2048         # teto quando criar_arquivo é permitido
+tokens_conversa = 1024        # teto da resposta no modo conversa
+
+[amostragem]
+# O padrão definitivo sai de tests/test_modelo_amostragem.py no PC de teste.
+temperatura = 0.0
+top_p = 0.95
+top_k = 40
+presence_penalty = 0.0
+
+[perfil]
+nome_assistente = "Jasmim"
+nome_usuario = ""             # "" = "usuário" / "the user"
+nivel_tecnico = "intermediario"   # iniciante | intermediario | avancado
+tom = "direto"                # direto | equilibrado | didatico

@@ -6,7 +6,7 @@ Assistente de IA **local, offline por padrão**, no estilo do Claude Code: conve
 
 ## Estado
 
-Fase 1 (Núcleo, por linha de comando), lotes 1 e 2: configuração, download com SHA-256, instalação do llama-server, gerenciador, calibração e cliente do modelo. O orquestrador, as ferramentas e a medição das 25 tarefas vêm nos lotes 3 e 4. Detalhes em `docs/ESTADO.md`.
+Fase 1 (Núcleo, por linha de comando), lotes 1 a 3: download e calibração do modelo, índice do projeto, sete ferramentas, executor isolado, orquestrador e os modos Conversa e Oficina. Faltam a verificação automática e a medição das 25 tarefas (lote 4). Detalhes em `docs/ESTADO.md` e `docs/CONTRATO.md`.
 
 Alvo: Ryzen 5 5500, 16 GB de RAM, RX 580 8 GB (Vulkan). Windows 10/11 ou Linux x86-64.
 
@@ -35,6 +35,15 @@ jasmim calibrar                 # mede tokens/s e memória e escolhe contexto e 
 ```
 
 Use `--idioma en` para a saída em inglês. Os arquivos baixados ficam na pasta de dados (`%LOCALAPPDATA%\Jasmim` no Windows, `~/.local/share/jasmim` no Linux; mude com `JASMIM_DADOS`). Seus ajustes ficam em `usuario.toml` nessa pasta e sobrescrevem `config/padrao.toml`.
+
+## Usar
+
+```
+jasmim conversa "o que faz o calc.py?" --pasta C:\meu\projeto    # só responde; não escreve nem executa
+jasmim tarefa "corrija o erro da soma" --pasta C:\meu\projeto    # Oficina: lê, edita e executa
+```
+
+Na Oficina, cada escrita ou comando pede confirmação (nível `perguntar`). `--modo B` usa papéis (planejador, explorador, editor, revisor) no lugar do agente único.
 
 ## Desenvolvimento
 

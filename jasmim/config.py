@@ -46,6 +46,17 @@ class ConfigServidor:
     extras: tuple[str, ...]
     comando: tuple[str, ...]
     sha256_binario: dict[str, str]
+    cache_ram_mib: int = 512
+    ctx_checkpoints: int = 8
+
+    @property
+    def flags(self) -> tuple[str, ...]:
+        """Flags fixas do app: limitam a RAM do cache e fecham o CORS. `extras` vem depois."""
+        return (
+            "--cache-ram", str(self.cache_ram_mib),
+            "--ctx-checkpoints", str(self.ctx_checkpoints),
+            "--cors-origins", "localhost",
+        )  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -72,6 +83,32 @@ class ConfigExecucao:
 
 
 @dataclass(frozen=True)
+class ConfigTarefa:
+    max_chamadas: int = 8
+    tempo_s: float = 600.0
+    tokens_saida_total: int = 6000
+    tokens_acao: int = 512
+    tokens_arquivo: int = 2048
+    tokens_conversa: int = 1024
+
+
+@dataclass(frozen=True)
+class ConfigAmostragem:
+    temperatura: float = 0.0
+    top_p: float = 0.95
+    top_k: int = 40
+    presence_penalty: float = 0.0
+
+
+@dataclass(frozen=True)
+class ConfigPerfil:
+    nome_assistente: str = "Jasmim"
+    nome_usuario: str = ""  # "" = texto padrão do idioma
+    nivel_tecnico: str = "intermediario"  # iniciante | intermediario | avancado
+    tom: str = "direto"  # direto | equilibrado | didatico
+
+
+@dataclass(frozen=True)
 class Config:
     idioma: str
     modelo: ConfigModelo
@@ -80,6 +117,9 @@ class Config:
     cliente: ConfigCliente
     execucao: ConfigExecucao
     dados: Dados
+    tarefa: ConfigTarefa = ConfigTarefa()
+    amostragem: ConfigAmostragem = ConfigAmostragem()
+    perfil: ConfigPerfil = ConfigPerfil()
 
 
 def _mesclar(base: dict[str, Any], extra: dict[str, Any]) -> dict[str, Any]:
@@ -160,6 +200,46 @@ def _execucao(bruto: dict[str, Any]) -> ConfigExecucao:
     )
 
 
+def _numero(bruto: dict[str, Any], secao: str, chave: str, minimo: float, maximo: float) -> float:
+    valor = _campo(bruto, secao, chave, (int, float))
+    if not minimo <= valor <= maximo:
+        raise ConfigInvalida(f"{secao}.{chave}", f"use um valor entre {minimo} e {maximo}")
+    return float(valor)
+
+
+def _tarefa(bruto: dict[str, Any]) -> ConfigTarefa:
+    return ConfigTarefa(
+        max_chamadas=_positivo(bruto, "tarefa", "max_chamadas"),
+        tempo_s=float(_positivo(bruto, "tarefa", "tempo_s")),
+        tokens_saida_total=_positivo(bruto, "tarefa", "tokens_saida_total"),
+        tokens_acao=_positivo(bruto, "tarefa", "tokens_acao"),
+        tokens_arquivo=_positivo(bruto, "tarefa", "tokens_arquivo"),
+        tokens_conversa=_positivo(bruto, "tarefa", "tokens_conversa"),
+    )
+
+
+def _amostragem(bruto: dict[str, Any]) -> ConfigAmostragem:
+    return ConfigAmostragem(
+        temperatura=_numero(bruto, "amostragem", "temperatura", 0, 2),
+        top_p=_numero(bruto, "amostragem", "top_p", 0, 1),
+        top_k=int(_numero(bruto, "amostragem", "top_k", 0, 1000)),
+        presence_penalty=_numero(bruto, "amostragem", "presence_penalty", -2, 2),
+    )
+
+
+def _perfil(bruto: dict[str, Any]) -> ConfigPerfil:
+    def texto(chave: str) -> str:
+        return _campo(bruto, "perfil", chave, str).strip()[:60]
+
+    niveis, tons = ("iniciante", "intermediario", "avancado"), ("direto", "equilibrado", "didatico")
+    return ConfigPerfil(
+        nome_assistente=texto("nome_assistente") or "Jasmim",
+        nome_usuario=texto("nome_usuario"),
+        nivel_tecnico=_escolha(texto("nivel_tecnico"), niveis, "perfil.nivel_tecnico"),
+        tom=_escolha(texto("tom"), tons, "perfil.tom"),
+    )
+
+
 def _montar(bruto: dict[str, Any], dados: Dados) -> Config:
     sha_bin = bruto.get("servidor", {}).get("sha256_binario", {})
     if not isinstance(sha_bin, dict):
@@ -180,6 +260,8 @@ def _montar(bruto: dict[str, Any], dados: Dados) -> Config:
         extras=_lista_texto(bruto, "servidor", "extras"),
         comando=_lista_texto(bruto, "servidor", "comando"),
         sha256_binario={str(k): str(v).lower() for k, v in sha_bin.items()},
+        cache_ram_mib=_positivo(bruto, "servidor", "cache_ram_mib"),
+        ctx_checkpoints=_positivo(bruto, "servidor", "ctx_checkpoints"),
     )
     calibracao = ConfigCalibracao(
         candidatos=_candidatos(bruto),
@@ -193,7 +275,18 @@ def _montar(bruto: dict[str, Any], dados: Dados) -> Config:
         ),
     )
     idioma = _escolha(_campo(bruto, "geral", "idioma", str), IDIOMAS, "geral.idioma")
-    return Config(idioma, modelo, servidor, calibracao, cliente, _execucao(bruto), dados)
+    return Config(
+        idioma,
+        modelo,
+        servidor,
+        calibracao,
+        cliente,
+        _execucao(bruto),
+        dados,
+        _tarefa(bruto),
+        _amostragem(bruto),
+        _perfil(bruto),
+    )
 
 
 def carregar_config(*, dados: Path | None = None, padrao: Path | None = None) -> Config:
