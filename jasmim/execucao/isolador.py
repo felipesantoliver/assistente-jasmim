@@ -87,6 +87,8 @@ def ambiente_limpo(python: str, temporario: Path) -> dict[str, str]:
         "PYTHONUTF8": "1",
         "PYTHONIOENCODING": "utf-8",
         "PYTHONDONTWRITEBYTECODE": "1",
+        # no AppContainer a pasta de cache do pytest nasce sem acesso
+        "PYTEST_ADDOPTS": "-p no:cacheprovider",
     }
     if sys.platform == "win32":
         repassar = (

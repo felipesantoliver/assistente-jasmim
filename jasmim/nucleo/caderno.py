@@ -41,6 +41,7 @@ class Caderno:
     achados: str = ""  # explorador
     arquivos: list[str] = field(default_factory=list)
     observacoes: list[Observacao] = field(default_factory=list)
+    removidos: set[str] = field(default_factory=set)  # definições que sumiram
 
     def __post_init__(self) -> None:
         self.objetivo = self.objetivo.strip()[:MAX_PEDIDO]

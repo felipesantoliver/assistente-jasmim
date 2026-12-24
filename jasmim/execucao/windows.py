@@ -58,8 +58,15 @@ class IsoladorAppContainer(Isolador):
                 _icacls(str(pasta), "/grant", f"*{self.sid_texto}:(OI)(CI)(RX)")
                 self.pastas_liberadas.add(pasta)
 
+    def _liberar_pai(self, projeto: Path) -> None:
+        """Só atributos da pasta acima, sem herança: o pytest a consulta ao coletar."""
+        if projeto.parent not in self.pastas_liberadas:
+            _icacls(str(projeto.parent), "/grant", f"*{self.sid_texto}:(RA,REA,RC,S,X)")
+
     def _revogar(self, projeto: Path) -> None:
         _icacls(str(projeto), "/remove:g", f"*{self.sid_texto}")
+        if projeto.parent not in self.pastas_liberadas:
+            _icacls(str(projeto.parent), "/remove:g", f"*{self.sid_texto}")
 
     def iniciar(self, argv, *, projeto, python, ambiente, saida, erros, limites) -> Processo:
         import msvcrt
@@ -68,6 +75,7 @@ class IsoladorAppContainer(Isolador):
         feito = _icacls(str(projeto), "/grant", f"*{self.sid_texto}:(OI)(CI)(M)")
         if feito.returncode != 0:
             raise OSError(f"icacls falhou ({feito.returncode}) em {projeto}")
+        self._liberar_pai(projeto)
         try:
             with open(os.devnull, "rb") as nulo:
                 entrada, padrao, falhas = (

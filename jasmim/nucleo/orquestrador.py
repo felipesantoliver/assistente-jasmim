@@ -12,7 +12,7 @@ from typing import Any
 from jasmim.config import Config
 from jasmim.ferramentas import Contexto, usar
 from jasmim.i18n import t
-from jasmim.nucleo import acoes, heuristicas
+from jasmim.nucleo import acoes, heuristicas, orfas
 from jasmim.nucleo.caderno import Caderno, Observacao
 from jasmim.nucleo.cliente import Amostragem, ClienteLlama
 from jasmim.nucleo.orcamento import Orcamento, Repeticao
@@ -48,6 +48,11 @@ class _Tarefa:
         self.linhas = 0
         self.diffs: list[str] = []
         self._so_repetidas = 0
+        self._cobrado = False
+
+    def pendencias(self) -> str:
+        """Usos de nomes removidos que sobraram no projeto, um por linha."""
+        return "\n".join(orfas.usos(self.ctx, self.caderno.removidos))
 
     def _ferramentas(self, chamadas: list[dict[str, Any]]) -> str:
         efeitos = acoes.aplicar(self.ctx, self.caderno, self.repeticao, chamadas)
@@ -83,8 +88,16 @@ class _Tarefa:
         while True:
             acao = self.motor.decidir(papel, self.caderno, aviso=aviso)
             tipo = acao["acao"]
-            if tipo in ("concluir", "plano", "achados"):
+            if tipo in ("plano", "achados"):
                 return acao
+            if tipo == "concluir":
+                # recusa uma vez a conclusão que deixaria o projeto quebrado
+                usos = "" if self._cobrado else self.pendencias()
+                if not usos:
+                    return acao
+                self._cobrado = True
+                aviso = t("ctx.orfas", usos=usos)
+                continue
             if tipo == "perguntar":
                 aviso = self._perguntar(acao)
             else:
@@ -147,6 +160,12 @@ def executar_tarefa(
                 estado, texto = "verificacao_falhou", f"{texto}\n{checagem.resumo}"
     except Encerrar as fim:
         estado, texto = fim.estado, texto_da_parada(fim)
+    try:
+        usos = tarefa.pendencias()
+        if usos:
+            if estado == "concluida":
+                estado = "verificacao_falhou"
+            texto = f"{texto}\n{t('tarefa.orfas', usos=usos)}"
     finally:
         ctx.permissoes.confirmar, ctx.responder = confirmar, responder
         tarefa.caderno.gravar(ctx.projeto)

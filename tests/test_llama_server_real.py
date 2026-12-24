@@ -20,6 +20,7 @@ FLAGS_USADAS = ["-m", "-c", "-ngl", "--host", "--port", "-np", "--no-webui", "-l
 FLAGS_USADAS += ["--cache-ram", "--ctx-checkpoints", "--cors-origins"]
 
 
+@pytest.mark.skipif("JASMIM_LLAMA_SERVER" not in os.environ, reason="defina JASMIM_LLAMA_SERVER")
 def test_flags_que_o_gerenciador_usa_existem():
     exe = os.environ["JASMIM_LLAMA_SERVER"]
     ajuda = subprocess.run([exe, "--help"], capture_output=True, text=True, timeout=60)

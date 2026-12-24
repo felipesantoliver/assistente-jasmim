@@ -8,6 +8,7 @@ from typing import Any
 
 from jasmim.ferramentas import Contexto, usar
 from jasmim.i18n import t
+from jasmim.nucleo import orfas
 from jasmim.nucleo.caderno import Caderno, Observacao
 from jasmim.nucleo.esquemas import CONSULTAS
 from jasmim.nucleo.orcamento import Repeticao
@@ -65,13 +66,15 @@ def aplicar(
             caderno.anotar(Observacao(titulo, t("ctx.repetida"), False))
             efeitos.repetidas += 1
             continue
+        caminho = str(args.get("caminho", ""))
+        antes = orfas.definidos(ctx, caminho) if nome in GRAVAM else set()
         resultado = usar(ctx, nome, args)
         efeitos.executadas += 1
         caderno.anotar(Observacao(titulo, resultado.texto, resultado.ok, assinatura))
         repeticao.registrar(assinatura)
         if resultado.ok and nome in GRAVAM:
             repeticao.mudou()
-            caminho = args["caminho"]
+            caderno.removidos |= antes - orfas.definidos(ctx, caminho)
             caderno.tocar(caminho)
             _marcar_desatualizadas(caderno, caminho)
             if nome == "criar_arquivo":

@@ -201,3 +201,27 @@ def test_toda_parada_tem_texto():
     estados = ["orcamento_chamadas", "orcamento_tempo", "orcamento_tokens", "repetida"]
     estados += ["resposta_invalida", "erro_modelo", "sem_resposta", "pergunta"]
     assert all(f"tarefa.estado.{e}" in pt.TEXTOS for e in estados)
+
+
+def _renomear(caminho, antigo, novo):
+    return ("substituir_trecho", {"caminho": caminho, "antigo": antigo, "novo": novo})
+
+
+DEF = _renomear("a.py", "def somar(", "def adicionar(")
+IMPORTA = _renomear("b.py", "import somar", "import adicionar")
+CHAMA = _renomear("b.py", "somar(1", "adicionar(1")
+
+
+def test_renome_pela_metade_nao_conclui(cfg, ctx, escrever):
+    escrever("b.py", "from a import somar\n\nX = somar(1, 2)\n")
+    modelo = Roteiro(usar(DEF), concluir(), usar(IMPORTA, CHAMA), concluir())
+    r = executar_tarefa(modelo, cfg, ctx, "renomeie somar para adicionar")
+    assert (r.estado, r.chamadas) == ("concluida", 4)
+    assert "b.py:3" in modelo.pedidos[2]["mensagens"][-1]["content"]
+
+
+def test_renome_insistido_pela_metade_avisa(cfg, ctx, escrever):
+    escrever("b.py", "from a import somar\n\nX = somar(1, 2)\n")
+    modelo = Roteiro(usar(DEF), concluir(), concluir())
+    r = executar_tarefa(modelo, cfg, ctx, "renomeie somar para adicionar")
+    assert r.estado == "verificacao_falhou" and "b.py:1" in r.texto

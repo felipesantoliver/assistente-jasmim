@@ -31,3 +31,9 @@ desfazer e medição das 25 tarefas).
 ## Arquivos tocados
 jasmim/nucleo/, jasmim/servidor/{sessao,calibracao}.py, cli.py, cli_tarefa.py, config.py, eventos.py,
 i18n/, config/padrao.toml, prompts/, tests/, docs/, README.md, NOTICE.md.
+
+## Validação no Windows e correções (2026-12-24)
+
+- Renome: o modelo trocava só a definição e concluía. O código agora recusa a conclusão uma vez, listando os usos que sobraram.
+- `executar`: o isolamento apareceu como total, mas o pytest falhou ao consultar a pasta acima do projeto. Correção em `windows.py` **a validar no PC**.
+- `test_llama_server_real.py` passa a pular sem `JASMIM_LLAMA_SERVER`.

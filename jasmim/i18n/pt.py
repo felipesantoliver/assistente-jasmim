@@ -186,6 +186,8 @@ TEXTOS: dict[str, str] = {
     "perfil.tom.direto": "direto e curto",
     "perfil.tom.equilibrado": "equilibrado",
     "perfil.tom.didatico": "didático",
+    "ctx.orfas": "Ainda não terminou. Estes pontos usam um nome que não existe mais; corrija cada um antes de concluir:\n{usos}",
+    "tarefa.orfas": "Atenção: ainda há usos de um nome que não existe mais:\n{usos}",
     "ctx.data": "Data: {data}",
     "ctx.pedido": "Pedido do usuário: {pedido}",
     "ctx.plano": "Plano:",
