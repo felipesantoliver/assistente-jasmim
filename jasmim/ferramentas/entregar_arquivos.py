@@ -79,4 +79,10 @@ def preparar(ctx: Contexto, args: dict[str, Any]) -> Plano:
         return Resultado(True, t("fer.entregue", nomes=nomes))
 
     nomes = ", ".join(r for _, r in origens)
-    return Plano(aplicar=aplicar, descricao=nomes, comando=nomes, confirmacao="entregar_arquivos")
+    return Plano(
+        aplicar=aplicar,
+        descricao=nomes,
+        comando=nomes,
+        confirmacao="entregar_arquivos",
+        alvos=("saidas/ENTREGA.md",),
+    )

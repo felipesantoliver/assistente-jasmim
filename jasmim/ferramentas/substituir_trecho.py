@@ -63,4 +63,5 @@ def preparar(ctx: Contexto, args: dict[str, Any]) -> Plano:
         descricao=cortar(mascarar(diff)),
         comando=relativo,
         confirmacao="substituir_trecho",
+        alvos=(relativo,),
     )

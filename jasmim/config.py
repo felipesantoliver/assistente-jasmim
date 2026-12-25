@@ -86,10 +86,13 @@ class ConfigExecucao:
 class ConfigTarefa:
     max_chamadas: int = 8
     tempo_s: float = 600.0
-    tokens_saida_total: int = 6000
+    tokens_saida_total: int = 12000
     tokens_acao: int = 512
     tokens_arquivo: int = 2048
     tokens_conversa: int = 1024
+    max_tentativas: int = 3  # verificações por abordagem
+    max_abordagens: int = 2
+    tempo_verificacao_s: float = 120.0  # por comando de ruff, pytest ou fumaça
 
 
 @dataclass(frozen=True)
@@ -215,6 +218,9 @@ def _tarefa(bruto: dict[str, Any]) -> ConfigTarefa:
         tokens_acao=_positivo(bruto, "tarefa", "tokens_acao"),
         tokens_arquivo=_positivo(bruto, "tarefa", "tokens_arquivo"),
         tokens_conversa=_positivo(bruto, "tarefa", "tokens_conversa"),
+        max_tentativas=_positivo(bruto, "tarefa", "max_tentativas"),
+        max_abordagens=_positivo(bruto, "tarefa", "max_abordagens"),
+        tempo_verificacao_s=float(_positivo(bruto, "tarefa", "tempo_verificacao_s")),
     )
 
 

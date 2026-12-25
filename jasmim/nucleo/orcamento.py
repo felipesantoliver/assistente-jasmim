@@ -23,6 +23,7 @@ class Orcamento:
         self.tempo_s = tempo_s
         self.tokens_saida_total = tokens_saida_total
         self.chamadas = 0
+        self._chamadas_antes = 0  # das abordagens anteriores
         self.tokens_entrada = 0
         self.tokens_saida = 0
         self._relogio = relogio
@@ -39,8 +40,12 @@ class Orcamento:
     def restante_tokens(self) -> int:
         return self.tokens_saida_total - self.tokens_saida
 
+    def nova_abordagem(self) -> None:
+        """Zera o limite de chamadas; tempo e tokens continuam contando."""
+        self._chamadas_antes = self.chamadas
+
     def motivo_de_parada(self) -> str | None:
-        if self.chamadas >= self.max_chamadas:
+        if self.chamadas - self._chamadas_antes >= self.max_chamadas:
             return "orcamento_chamadas"
         if self.restante_s() <= 0:
             return "orcamento_tempo"

@@ -21,6 +21,7 @@ class ResultadoTarefa:
     duracao_s: float
     arquivos: list[str] = field(default_factory=list)
     trilha: list[tuple[str, str]] = field(default_factory=list)  # (papel, ação)
+    ponto: str | None = None  # ponto de restauração, se algo mudou
 
 
 def texto_da_parada(fim: Encerrar) -> str:
@@ -37,6 +38,7 @@ def publicar(
     modo: str,
     arquivos: list[str],
     trilha: list[tuple[str, str]],
+    ponto: str | None = None,
 ) -> ResultadoTarefa:
     r = ResultadoTarefa(
         estado=estado,
@@ -48,6 +50,7 @@ def publicar(
         duracao_s=round(orcamento.duracao_s(), 2),
         arquivos=list(arquivos),
         trilha=list(trilha),
+        ponto=ponto,
     )
     emissor.emitir(
         "tarefa_concluida",
@@ -59,5 +62,6 @@ def publicar(
         tokens_saida=r.tokens_saida,
         duracao_s=r.duracao_s,
         arquivos=r.arquivos,
+        ponto=r.ponto,
     )
     return r

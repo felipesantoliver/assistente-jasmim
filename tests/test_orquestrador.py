@@ -171,7 +171,12 @@ def test_verificador_reprovado_muda_o_estado(cfg, ctx):
         def verificar(self, ctx, arquivos):
             return Verificacao(False, "teste falhou")
 
-    modelo = Roteiro(usar(TROCA), concluir())
+    # 3 verificações por abordagem; na 2ª abordagem o arquivo volta a ser como era
+    modelo = Roteiro(usar(TROCA), concluir(), concluir(), concluir(), concluir("Desisto."))
+    r = executar_tarefa(modelo, cfg, ctx, "troque", verificador=Reprova())
+    assert (r.estado, r.chamadas) == ("verificacao_falhou", 5) and r.arquivos == []
+    cfg = replace(cfg, tarefa=replace(cfg.tarefa, max_abordagens=1))
+    modelo = Roteiro(usar(TROCA), concluir(), concluir(), concluir())
     r = executar_tarefa(modelo, cfg, ctx, "troque", verificador=Reprova())
     assert r.estado == "verificacao_falhou" and "teste falhou" in r.texto
 

@@ -15,7 +15,9 @@ from jasmim.nucleo.conversa import conversar
 from jasmim.nucleo.orcamento import estimativa_passo_s
 from jasmim.nucleo.orquestrador import executar_tarefa
 from jasmim.nucleo.papeis import CONFIGURACOES
+from jasmim.nucleo.projeto_config import comando_fumaca
 from jasmim.nucleo.resultado import ResultadoTarefa
+from jasmim.nucleo.verificacao import VerificadorReal
 from jasmim.servidor import sessao
 from jasmim.servidor.calibracao import ler_calibracao
 from jasmim.servidor.gerenciador import ServidorFalhou
@@ -40,7 +42,7 @@ def mostrar(evento: Evento) -> None:
             print(f"  + {arquivo['caminho']} ({arquivo['tamanho']} B)")
 
 
-def resumo(r: ResultadoTarefa) -> None:
+def resumo(r: ResultadoTarefa, pasta: Path | None = None) -> None:
     print()
     print(r.texto)
     print()
@@ -56,6 +58,8 @@ def resumo(r: ResultadoTarefa) -> None:
     )
     if r.arquivos:
         print(t("tarefa.arquivos", nomes=", ".join(r.arquivos)))
+    if r.ponto and r.arquivos:
+        print(t("tarefa.como_desfazer", pasta=pasta))
     if r.trilha:
         print(t("tarefa.trilha", passos=" > ".join(f"{p}:{a}" for p, a in r.trilha)))
 
@@ -94,6 +98,7 @@ def _oficina(
         confirmar=terminal.confirmar,
         responder=terminal.responder,
     )
+    fumaca = comando_fumaca(cfg.dados.raiz, pasta)
     passo = estimativa_passo_s(ler_calibracao(cfg.dados))
     if passo:
         minimo, maximo = (round(passo * n) for n in PASSOS_TIPICOS)
@@ -104,6 +109,7 @@ def _oficina(
         ctx,
         args.pedido,
         configuracao=getattr(args, "modo", "A"),
+        verificador=VerificadorReal(cfg.tarefa.tempo_verificacao_s, fumaca),
         pensar_planejador=getattr(args, "pensar_planejador", False),
     )
 
@@ -125,7 +131,7 @@ def _rodar(args: argparse.Namespace, cfg: Config, oficina: bool) -> int:
             else:
                 ctx = criar_contexto(cfg, pasta, emissor=_emissor()) if pasta else None
                 r = conversar(cliente, cfg, args.pedido, ctx=ctx, emissor=_emissor())
-            resumo(r)
+            resumo(r, pasta)
             if r.estado == "precisa_oficina":
                 return _oferecer_oficina(cliente, cfg, pasta, args)
     except ServidorFalhou as erro:
@@ -152,7 +158,7 @@ def _oferecer_oficina(
     if resposta not in ("s", "sim", "y", "yes"):
         return 0
     r = _oficina(cliente, cfg, pasta, args)
-    resumo(r)
+    resumo(r, pasta)
     return 0 if r.estado == "concluida" else 1
 
 

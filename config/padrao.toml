@@ -55,12 +55,15 @@ sem_isolamento = "parcial"
 python = ""                   # interpretador dos comandos ("" = o do app)
 
 [tarefa]
-max_chamadas = 8              # chamadas ao modelo por tarefa (Oficina)
+max_chamadas = 8              # chamadas ao modelo por abordagem (Oficina)
 tempo_s = 600                 # tempo por tarefa; não conta a espera pelo usuário
-tokens_saida_total = 6000     # tokens gerados por tarefa
+tokens_saida_total = 12000    # tokens gerados por tarefa, somando as abordagens
 tokens_acao = 512             # teto de uma chamada sem criar_arquivo
 tokens_arquivo = 2048         # teto quando criar_arquivo é permitido
 tokens_conversa = 1024        # teto da resposta no modo conversa
+max_tentativas = 3            # verificações por abordagem
+max_abordagens = 2            # a 2ª começa com os arquivos desfeitos
+tempo_verificacao_s = 120     # por comando de ruff, pytest ou fumaça
 
 [amostragem]
 # O padrão definitivo sai de tests/test_modelo_amostragem.py no PC de teste.

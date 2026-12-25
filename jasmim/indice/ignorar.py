@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import os
 import re
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -165,10 +165,13 @@ def eh_ambiente_virtual(pasta: Path) -> bool:
     return (pasta / "pyvenv.cfg").is_file()
 
 
-def percorrer(raiz: Path, inicio: str = "") -> Iterator[tuple[str, Path, bool]]:
+def percorrer(
+    raiz: Path, inicio: str = "", *, ignorado: Callable[[str], None] | None = None
+) -> Iterator[tuple[str, Path, bool]]:
     """Gera (relativo, caminho, eh_pasta) do que não é ignorado, em ordem de nome.
 
     Pasta ignorada não é percorrida (como no git). Links simbólicos não são seguidos.
+    `ignorado` recebe o caminho de cada item pulado.
     """
     raiz = Path(raiz)
     regras: list[Regra] = ler_regras(raiz / ".gitignore", "")
@@ -188,9 +191,10 @@ def percorrer(raiz: Path, inicio: str = "") -> Iterator[tuple[str, Path, bool]]:
                 continue
             pasta = entrada.is_dir(follow_symlinks=False)
             caminho = Path(entrada.path)
-            if pasta and (entrada.name in PASTAS_IGNORADAS or eh_ambiente_virtual(caminho)):
-                continue
-            if _ignorado(relativo, pasta, herdadas):
+            pesada = pasta and (entrada.name in PASTAS_IGNORADAS or eh_ambiente_virtual(caminho))
+            if pesada or _ignorado(relativo, pasta, herdadas):
+                if ignorado:
+                    ignorado(relativo)
                 continue
             yield relativo, caminho, pasta
             if pasta:

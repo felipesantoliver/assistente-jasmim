@@ -1,6 +1,6 @@
 # Contrato núcleo ↔ interface (versão 0.3)
 
-Este documento vale mais que os `PLANO-*.md`. Versão 0.3 (lote 3B da fase 1): eventos, arquivos de dados, uso do llama-server, ferramentas, permissões, executor, **modos de uso**, **ações do modelo**, **pacote de contexto**, **caderno** e **orçamentos**. Endpoints locais para a interface e relatório de medição ainda faltam. Eventos: `jasmim/eventos.py`; ações: `jasmim/nucleo/esquemas.py`.
+Este documento vale mais que os `PLANO-*.md`. Versão 0.4 (lote 4A da fase 1): acrescenta **verificação**, **pontos de restauração** e o orçamento por abordagem. Endpoints locais para a interface e o relatório de medição ainda faltam (1.0, no lote 4B). Eventos: `jasmim/eventos.py`; ações: `jasmim/nucleo/esquemas.py`.
 
 ## 1. Eventos
 
@@ -26,7 +26,7 @@ Textos para o usuário nunca vão prontos: `titulo` e `mensagem` são **chaves i
 | `pedido_confirmacao` | **id**, **acao**, **descricao**, **opcoes** (≥ 1) |
 | `pergunta` | **id**, **pergunta**, **opcoes** (2 a 4), **texto_livre** |
 | `progresso` | **fase**, **mensagem** (chave), params, fracao (0 a 1 ou nulo) |
-| `tarefa_concluida` | **estado**, **texto**, **modo** (`conversa` ou `oficina`), **chamadas**, **tokens_entrada**, **tokens_saida**, **duracao_s**, arquivos |
+| `tarefa_concluida` | **estado**, **texto**, **modo** (`conversa` ou `oficina`), **chamadas**, **tokens_entrada**, **tokens_saida**, **duracao_s**, arquivos, ponto (texto ou nulo) |
 
 `tarefa_concluida` leva a resposta final; é o último evento de cada pedido. Seu `texto` é pronto (do modelo, ou já traduzido pelo código quando a tarefa para). No modo Conversa, `estado=precisa_oficina` pede à interface o botão de troca de modo, e `texto` diz o que precisa ser feito.
 
@@ -55,6 +55,8 @@ Ficam na pasta de dados: `JASMIM_DADOS`, senão `%LOCALAPPDATA%\Jasmim` (Windows
 | `avisos` | lista de `{chave, params}` |
 
 `vram_estimada_mib` soma as linhas `... buffer size = N MiB` do log do llama-server. É uma estimativa. Na b13563 essas linhas só saem com `-lv 4`, que a calibração passa (sem isso o valor dá 0).
+
+**`projetos.toml`** (opcional, escrito pelo usuário): `[[projeto]]` com `pasta` e `fumaca` (lista com o comando do teste de fumaça). Fica fora do projeto para o código executado não escolher o comando.
 
 ## 3. Uso do llama-server
 
@@ -100,7 +102,7 @@ Ponto de entrada: `jasmim.ferramentas.usar(ctx, nome, args) -> Resultado(ok, tex
 
 ## 6. Permissões
 
-`execucao.nivel`: `leitura` (recusa o que escreve ou executa), `perguntar` (padrão) e `automatico`. O índice em `.agente/` é atualizado em qualquer nível. O `pedido_confirmacao` tem `opcoes` `["sim","nao"]` e só `sim` autoriza; sem quem responda, recusa. `acao`: `criar_arquivo`, `substituir_trecho`, `entregar_arquivos`, `executar`, `executar_sem_isolamento`. Na edição, `descricao` é o diff, antes de gravar.
+`execucao.nivel`: `leitura` (recusa o que escreve ou executa), `perguntar` (padrão) e `automatico`. O índice em `.agente/` é atualizado em qualquer nível. O `pedido_confirmacao` tem `opcoes` `["sim","nao"]` e só `sim` autoriza; sem quem responda, recusa. `acao`: `criar_arquivo`, `substituir_trecho`, `entregar_arquivos`, `executar`, `executar_sem_isolamento`, `verificar`, `verificar_sem_isolamento`. Na edição, `descricao` é o diff, antes de gravar.
 
 Sem isolamento total, `executar` **pede confirmação mesmo no automático**. Com `execucao.sem_isolamento = "recusar"`, não executa.
 
@@ -132,7 +134,7 @@ O usuário escolhe o **modo**; nada troca de modo sozinho.
 | Modo | Comando | Ações | Chamadas |
 |---|---|---|---|
 | `conversa` (padrão da interface) | `jasmim conversa "<pedido>" [--pasta P]` | `responder`, `oficina` | 1 (mais 1 nova tentativa só se vier fora do formato) |
-| `oficina` | `jasmim tarefa "<pedido>" --pasta P [--modo A\|B]` | conforme o papel | 8 por tarefa |
+| `oficina` | `jasmim tarefa "<pedido>" --pasta P [--modo A\|B]` | conforme o papel | 8 por abordagem, até 2 abordagens |
 
 **Conversa** não escreve nem executa: o esquema não tem essas ações e a validação as recusa. O código anexa, só para leitura, até 2 arquivos citados no pedido. Com `oficina`, o resultado é `precisa_oficina` e o programa pergunta se deve trocar.
 
@@ -146,7 +148,7 @@ O usuário escolhe o **modo**; nada troca de modo sozinho.
 | `editor` | precisa, usar_ferramentas, perguntar, concluir | 8 | |
 | `revisor` | precisa, usar_ferramentas, concluir | 2 | só concluir |
 
-O limite de 8 vale para a soma dos papéis. Heurísticas do B (no código): **planejador** se a pasta não tem código, o pedido é criar programa ou projeto, ou é grande (mais de 400 caracteres, 3 itens de lista, "projeto inteiro", "refatore"); senão **explorador** se o pedido não cita arquivo nem função ou classe existente; **editor** sempre; **revisor** se mudaram mais de 2 arquivos ou mais de 40 linhas.
+O limite de 8 vale para a soma dos papéis numa abordagem. Heurísticas do B (no código): **planejador** se a pasta não tem código, o pedido é criar programa ou projeto, ou é grande (mais de 400 caracteres, 3 itens de lista, "projeto inteiro", "refatore"); senão **explorador** se o pedido não cita arquivo nem função ou classe existente; **editor** sempre; **revisor** se mudaram mais de 2 arquivos ou mais de 40 linhas.
 
 ## 9. Ações do modelo
 
@@ -157,7 +159,7 @@ Cada chamada devolve um objeto com `acao` primeiro; o esquema (`oneOf`) só cont
 | `precisa` | `consultas`: 1 a 3 `{ferramenta: ver\|buscar, args}` | roda as consultas |
 | `usar_ferramentas` | `chamadas`: 1 a 3 `{ferramenta: criar_arquivo\|substituir_trecho\|executar\|entregar_arquivos, args}` | roda em ordem; se uma falhar, pula as seguintes |
 | `perguntar` | `pergunta` (até 300), `opcoes` (2 a 4, até 100, sem repetir) | chama `perguntar_usuario` |
-| `concluir` | `resumo` (até 1200) | verifica (se gravou algo) e encerra |
+| `concluir` | `resumo` (até 1200) | verifica (se algo mudou); passando, encerra |
 | `plano` | `passos`: 1 a 8 textos | vão para o caderno |
 | `achados` | `resumo` (até 2000) | vão para o caderno |
 | `responder` | `texto` (até 8000) | resposta do modo Conversa |
@@ -177,14 +179,39 @@ Variáveis dos prompts: `{{nome_assistente}}`, `{{nome_usuario}}`, `{{nivel_tecn
 
 `.agente/caderno.md`, reescrito pelo código a cada passo, sem segredos conhecidos, com quatro seções: **Objetivo** (o pedido, até 4000 caracteres), **Achados** (do explorador e uma linha por observação, as 20 últimas), **Arquivos tocados** e **Próximos passos** (o plano). Os títulos saem no idioma escolhido.
 
-## 12. Orçamentos, amostragem e verificação
+## 12. Orçamentos e amostragem
 
-`[tarefa]`: 8 chamadas, 600 s (a espera por resposta do usuário não conta), 6000 tokens gerados; por chamada, 2048 onde `criar_arquivo` é permitido, 512 nas demais e 1024 na Conversa. O tempo é conferido entre chamadas; uma ferramenta em andamento termina pelo próprio limite. A estimativa por passo vem de `calibracao.json`.
+`[tarefa]`: **por abordagem**, 8 chamadas e 3 verificações; no máximo 2 abordagens. **Por tarefa**, 600 s (a espera por resposta do usuário não conta) e 12000 tokens gerados. Por chamada, 2048 onde `criar_arquivo` é permitido, 512 nas demais e 1024 na Conversa. O tempo é conferido entre chamadas; ferramenta ou verificação em andamento termina pelo próprio limite (`tempo_verificacao_s`, 120 s por comando). A estimativa por passo vem de `calibracao.json`.
 
-`[amostragem]`: temperatura 0 até o resultado de `tests/test_modelo_amostragem.py`. Raciocínio desligado em todos os papéis (`--pensar-planejador` liga só no planejador, para medição).
+`[amostragem]`: temperatura 0. Raciocínio desligado em todos os papéis (`--pensar-planejador` liga só no planejador, para medição).
 
-`Verificador.verificar(ctx, arquivos) -> Verificacao(ok, resumo)`: nesta versão é nulo (sempre ok). A verificação real e o desfazer vêm no lote 4.
+## 13. Verificação e tentativas
 
-## 13. A definir
+`Verificador.verificar(ctx, mudancas) -> Verificacao(ok, resumo, passo, notas)`, onde `mudancas` é o ponto de restauração da tarefa. Arquivos verificados: tudo o que mudou, inclusive pelo `executar`.
 
-Endpoints locais da interface e formato do relatório de medição (lote 4).
+| Passo | O que faz | Executa código? |
+|---|---|---|
+| `sintaxe` | `.py` (`compile`), `.json`, `.toml` | não |
+| `ruff` | `python -m ruff check --no-fix` nos `.py` mudados | sim |
+| `testes_relacionados` | pytest nos testes mudados, homônimos ou que usam um nome dos arquivos mudados; pulado se forem todos | sim |
+| `testes` | pytest no projeto | sim |
+| `fumaca` | comando de `projetos.toml`, se houver | sim |
+| `impacto` | nome de topo removido e ainda usado (Python) | não |
+
+Para no primeiro que falhar. **Só falha nova reprova:** o que falha é rodado também numa cópia do estado anterior (pasta temporária, sem segredos); o que já falhava vira nota. Passos que executam seguem as permissões (seção 6): uma confirmação por verificação quando há pergunta; recusado, sem executor, sem ruff ou sem pytest, o passo é pulado e vira nota no texto final. Cada passo emite `etapa_iniciada` (titulo `verificacao.<passo>`), `saida` e `etapa_concluida`.
+
+**Tentativas:** a falha volta ao modelo como observação (`agente` em A, `editor` em B). Depois da 3ª, ou se a abordagem parar por chamadas, repetição ou resposta inválida com o projeto reprovado, o código desfaz e começa outra, com o caderno limpo mais os arquivos, a falha e os usos dos nomes envolvidos. Falhando a última (ou concluindo sem mudar nada depois de uma reprovada), o estado é `verificacao_falhou`: o texto explica e, havendo quem responda, um evento `pergunta` oferece manter, desfazer ou ver detalhes. Sem resposta, mantém.
+
+## 14. Pontos de restauração
+
+Um ponto por tarefa, em `.agente/restauracao/`, criado antes da primeira escrita ou execução. `pontos/<id>.json` guarda `antes` e `depois` (`{caminho: chave}`); o conteúdo vai para um **repositório git sombra** (`git/`) quando há git, senão para **cópias** (`objetos/`, SHA-256). O git do usuário não é tocado. Tarefa sem mudança não deixa ponto.
+
+- Entram os arquivos não ignorados (binários inclusive) e os alvos das ferramentas em área ignorada. **Não entram:** segredos, o que o `.gitignore` exclui e é alterado só pelo `executar`, arquivos acima de 10 MiB ou além de 200 MiB no total (listados como não cobertos).
+- **Desfazer** (`jasmim desfazer --pasta P [--listar] [--ponto ID] [--forcar]`) só mexe no que mudou na tarefa. Arquivo editado depois vira conflito e fica como está, salvo `--forcar`. A CLI mostra a lista e pede confirmação. Se o processo foi morto no meio (sem `depois`), a lista compara com o estado atual e pode incluir edições do usuário.
+- Pontos antigos não são apagados automaticamente.
+
+**Limitação:** o `bwrap` monta `.agente/` só para leitura; no AppContainer e no modo parcial o código executado consegue alterar `.agente/`, inclusive os pontos.
+
+## 15. A definir
+
+Endpoints locais da interface, streaming, cancelamento e formato do relatório de medição (lote 4B).

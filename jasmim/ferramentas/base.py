@@ -56,6 +56,7 @@ class Plano:
     comando: str | None = None  # aparece no cartão da etapa
     confirmacao: str = ""  # id da ação no pedido_confirmacao
     forcar_confirmacao: bool = False  # pede mesmo no nível automático
+    alvos: tuple[str, ...] = ()  # arquivos que a ação vai gravar, se sabidos
 
 
 @dataclass
@@ -67,6 +68,8 @@ class Contexto:
     responder: Callable[[dict[str, Any]], str] | None = None
     criar_isolador: Callable[[], Isolador] | None = None
     python: str = ""  # interpretador usado pelo executar ("" = o do app)
+    # ponto de restauração: chamado com os alvos antes de qualquer escrita ou execução
+    antes_de_alterar: Callable[[tuple[str, ...]], None] | None = None
 
     def __post_init__(self) -> None:
         self.projeto = Path(self.projeto).resolve(strict=True)

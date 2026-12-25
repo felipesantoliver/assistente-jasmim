@@ -99,6 +99,7 @@ ESQUEMAS_DADOS: dict[str, dict[str, Any]] = {
             "tokens_saida": {"type": "integer", "minimum": 0},
             "duracao_s": {"type": "number", "minimum": 0},
             "arquivos": {"type": "array", "items": _TEXTO},
+            "ponto": _TEXTO_OU_NULO,
         },
     ),
     "progresso": _objeto(

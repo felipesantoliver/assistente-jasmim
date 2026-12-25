@@ -44,4 +44,5 @@ def preparar(ctx: Contexto, args: dict[str, Any]) -> Plano:
         descricao=cortar(f"{relativo}\n\n{conteudo}", 4000),
         comando=relativo,
         confirmacao="criar_arquivo",
+        alvos=(relativo,),
     )

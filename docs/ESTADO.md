@@ -1,28 +1,29 @@
-# Estado da fase 1 (Núcleo), 2026-12-24
+# Estado da fase 1 (Núcleo), 2026-12-25
 
 ## Feito
-- Lotes 1, 2 e 3A: validados no Windows 11.
-- Lote 3B: ações por esquema, prompts pt/en, caderno, orçamento, orquestrador A/B, modos Conversa
-  e Oficina, chave de sessão, CONTRATO.md 0.3. A conclusão é recusada se sobrar uso de nome removido.
+- Lotes 1 a 3B: validados no Windows 11; CI verde no commit 3735ff7.
+- Lote 4A (falta validar no Windows): verificação (sintaxe, ruff, testes, fumaça, impacto), só falha
+  nova reprova, 3 tentativas e 2ª abordagem, pontos de restauração e `jasmim desfazer`,
+  CONTRATO.md 0.4.
+- No Linux: 210 passed, 8 skipped (Python 3.11 e 3.12, com bwrap); ruff limpo.
 
-## Medido no PC (Windows 11, RX 580)
-- pytest 180 passed, 9 skipped; ruff limpo; AppContainer com isolamento completo.
-- Ação correta: 9/10 nos originais, 10/10 nos inéditos. Cache do `system` entre papéis funciona.
-- 3 pedidos resolvidos: bug (3 chamadas, 39 s), função com teste (4, 78 s), renome (8, 98 s).
-- Amostragem: temperatura 0 deu ação 19/20, repetição 0/4, cópia exata 3/4; a da Qwen (com e sem
-  penalidade) deu 57/60, 1/12 e 9/12. Fica temperatura 0.
+## Medido no PC (Windows 11, RX 580), até o lote 3B
+- AppContainer com isolamento completo. Ação correta 9/10 e 10/10.
+- 3 pedidos: bug (3 chamadas, 39 s), função com teste (4, 78 s), renome (8, 98 s). Temperatura 0.
+
+## Decisões novas (49 a 56 no DECISOES.md)
+- 2 abordagens de 8 chamadas, 12000 tokens; fumaça em `projetos.toml`; só falha nova reprova.
 
 ## Pendências
-1. Confirmar a CI verde.
-2. Renome de 2 arquivos usou as 8 chamadas do limite: medir no lote 4.
-3. Texto do papel parece ser reprocessado a cada chamada: medir se separar poupa prefill.
-4. Decisão 32 e typing_extensions.
-5. `jasmim servidor iniciar` sem chave de API.
-6. Repositório público com o modelo "Uncensored" como padrão (NOTICE.md).
+1. Rodar no PC: pytest e `tests/test_verificacao_isolada.py` (ruff e pytest no AppContainer).
+2. No AppContainer o código executado escreve em `.agente/`: decidir se os pontos saem do projeto.
+3. Renome de 2 arquivos usou 8 chamadas; reprocessamento do texto do papel: medir no 4B.
+4. `jasmim servidor iniciar` sem chave de API.
+5. Repositório público com o modelo "Uncensored" como padrão (NOTICE.md).
 
 ## Próximo passo
-Lote 4: verificação em 3 tentativas, desfazer e medição das 25 tarefas.
+Lote 4B: 27 fixtures, `jasmim medir` retomável, extra `medicao`, CONTRATO 1.0, escolha entre A e B.
 
 ## Arquivos tocados
-jasmim/nucleo/, jasmim/servidor/, jasmim/execucao/{windows,isolador}.py, cli*.py, config*, eventos.py,
-i18n/, prompts/, tests/, docs/, README.md, NOTICE.md.
+jasmim/restauracao/ (novo), jasmim/nucleo/, jasmim/ferramentas/, jasmim/indice/ignorar.py, cli*.py,
+config.py, eventos.py, i18n/, config/padrao.toml, tests/, docs/.

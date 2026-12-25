@@ -24,7 +24,7 @@ from jasmim.ferramentas import (
     substituir_trecho,
     ver,
 )
-from jasmim.ferramentas.base import Contexto, ErroFerramenta, Resultado
+from jasmim.ferramentas.base import LEITURA, Contexto, ErroFerramenta, Resultado
 from jasmim.i18n import t
 
 MODULOS = {
@@ -106,6 +106,8 @@ def usar(ctx: Contexto, nome: str, args: dict[str, Any]) -> Resultado:
         )
         iniciada = True
         ctx.permissoes.autorizar(ctx.emissor, etapa, modulo.ACAO, plano)
+        if ctx.antes_de_alterar and modulo.ACAO != LEITURA:
+            ctx.antes_de_alterar(plano.alvos)
         resultado = plano.aplicar(etapa)
     except ErroFerramenta as erro:
         resultado = _falha(ctx, etapa, erro)
