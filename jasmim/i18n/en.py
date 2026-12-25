@@ -238,6 +238,7 @@ TEXTOS: dict[str, str] = {
     "verif.nota_sem_executor": "no executor allowed: tests and ruff did not run",
     "verif.nota_nao_iniciou": "a verification command did not start",
     "verif.nota_ja_falhava": "{passo} was already failing before this task",
+    "verif.nota_pytest_nao_rodou": "could not run the tests: pytest crashed both before and after the task",
     "ctx.verificacao": "verification ({passo}); fix it before finishing",
     "ctx.abordagem": "A first approach failed verification and was undone: the files are as they were at the start. Try another way.\nFiles it changed: {arquivos}\nFailure:\n{falha}\nWhere the names involved appear:\n{usos}",
     "tarefa.nova_abordagem": "Verification kept failing. I undid the changes and will try another approach.",

@@ -238,6 +238,7 @@ TEXTOS: dict[str, str] = {
     "verif.nota_sem_executor": "sem executor permitido: testes e ruff não rodaram",
     "verif.nota_nao_iniciou": "um comando da verificação não iniciou",
     "verif.nota_ja_falhava": "{passo} já falhava antes desta tarefa",
+    "verif.nota_pytest_nao_rodou": "não foi possível rodar os testes: o pytest quebrou antes e depois da tarefa",
     "ctx.verificacao": "verificação ({passo}); corrija antes de concluir",
     "ctx.abordagem": "Uma primeira abordagem falhou na verificação e foi desfeita: os arquivos estão como no início. Tente outro caminho.\nArquivos que ela mudou: {arquivos}\nFalha:\n{falha}\nOnde os nomes envolvidos aparecem:\n{usos}",
     "tarefa.nova_abordagem": "A verificação continuou falhando. Desfiz as alterações e vou tentar outra abordagem.",

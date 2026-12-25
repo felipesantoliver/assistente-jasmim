@@ -8,12 +8,14 @@ porque um SID de pacote deixado numa pasta pode atrapalhar outros programas isol
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 from pathlib import Path
 
 from jasmim.execucao.isolador import Isolador, Processo, pastas_do_python
 
 NOME_PERFIL = "AssistenteJasmim.Executor"
+GUARDA = Path(__file__).with_name("guarda_windows") / "sitecustomize.py"
 
 
 def _icacls(*args: str) -> subprocess.CompletedProcess:
@@ -72,6 +74,9 @@ class IsoladorAppContainer(Isolador):
         import msvcrt
 
         self._liberar_python(python)
+        # copiado para o TEMP, que o AppContainer lê (a pasta do pacote pode não ser)
+        shutil.copy(GUARDA, ambiente["TEMP"])
+        ambiente = {**ambiente, "PYTHONPATH": ambiente["TEMP"]}
         feito = _icacls(str(projeto), "/grant", f"*{self.sid_texto}:(OI)(CI)(M)")
         if feito.returncode != 0:
             raise OSError(f"icacls falhou ({feito.returncode}) em {projeto}")

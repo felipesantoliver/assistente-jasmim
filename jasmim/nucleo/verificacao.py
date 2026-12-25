@@ -99,6 +99,10 @@ class _Rodada:
             if b.motivo:
                 antes = Counter([t(f"fer.parou_{b.motivo}")])
         novas = falhas - antes
+        # sem nenhum FAILED/ERROR nas duas execuções, o pytest quebrou: não dá para comparar
+        if not r.motivo and analises.sem_resultado(r.saida, r.codigo) and not novas:
+            self.nota("verif.nota_pytest_nao_rodou")
+            return
         if novas:
             lista = "\n".join(f"FAILED {f}" for f in sorted(novas)[:10])
             raise _Falhou(f"{lista}\n{analises.resumir_pytest(r.saida)}")

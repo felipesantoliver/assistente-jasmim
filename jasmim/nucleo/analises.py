@@ -107,6 +107,11 @@ def falhas_pytest(saida: str, codigo: int) -> Counter:
     return Counter(_PYTEST.findall(saida)) or Counter([f"pytest saiu com código {codigo}"])
 
 
+def sem_resultado(saida: str, codigo: int) -> bool:
+    """Saiu com erro sem apontar nenhum teste."""
+    return codigo not in (0, 5) and not _PYTEST.search(saida)
+
+
 def resumir_pytest(saida: str) -> str:
     """As linhas com a causa (`E ...`) e o local da falha, que é o que orienta o conserto."""
     uteis = [

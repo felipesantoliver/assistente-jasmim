@@ -113,3 +113,11 @@ def test_ferramenta_ausente_vira_nota(ctx, monkeypatch):
     monkeypatch.setattr("jasmim.nucleo.verificacao.PYTEST", falso("pytest"))
     v = verificar(ctx, {"a.py": SOMA + "\n"})
     assert v.ok and set(v.notas) == {"ruff não instalado", "pytest não instalado"}, v
+
+
+def test_pytest_que_quebra_nao_vira_falha_antiga(ctx, monkeypatch):
+    quebra = [sys.executable, "-c", "raise PermissionError('nul')"]
+    monkeypatch.setattr("jasmim.nucleo.verificacao.PYTEST", quebra)
+    v = verificar(ctx, {"a.py": SOMA + "\n"})
+    assert v.ok and any("não foi possível" in n for n in v.notas), v
+    assert not any("já falhava" in n for n in v.notas), v
