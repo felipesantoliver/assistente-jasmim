@@ -9,6 +9,8 @@ import sys
 from pathlib import Path
 
 ARQUIVOS = {
+    # na raiz, faz o pytest achar os módulos mesmo rodando de fora da pasta
+    "conftest.py": "",
     "calc.py": '''def somar_primeiros(valores, n):
     """Soma os n primeiros itens da lista."""
     return sum(valores[: n - 1])
