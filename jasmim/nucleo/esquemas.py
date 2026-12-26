@@ -12,7 +12,13 @@ from typing import Any
 from jasmim.ferramentas import ESQUEMAS
 
 CONSULTAS = ("ver", "buscar")  # só leem; usadas em `precisa`
-DE_ACAO = ("criar_arquivo", "substituir_trecho", "executar", "entregar_arquivos")
+DE_ACAO = (
+    "criar_arquivo",
+    "substituir_trecho",
+    "acrescentar_ao_arquivo",
+    "executar",
+    "entregar_arquivos",
+)
 MAX_CHAMADAS_POR_ACAO = 3
 
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from jasmim.ferramentas.base import ESCRITA, Contexto, ErroFerramenta, Plano, Resultado, cortar
-from jasmim.ferramentas.caminhos import resolver
+from jasmim.ferramentas.caminhos import recusar_binario, resolver
 from jasmim.i18n import t
 
 NOME = "criar_arquivo"
@@ -24,6 +24,7 @@ ESQUEMA: dict[str, Any] = {
 def preparar(ctx: Contexto, args: dict[str, Any]) -> Plano:
     caminho, relativo = resolver(ctx.projeto, args["caminho"], escrita=True)
     conteudo = args["conteudo"]
+    recusar_binario(caminho, relativo)
     if caminho.exists():
         raise ErroFerramenta("ja_existe", caminho=relativo)
 

@@ -12,11 +12,12 @@ def ctx(projeto):
     return Contexto(projeto, permissoes=Permissoes("automatico"))
 
 
-def test_as_sete_ferramentas():
+def test_as_oito_ferramentas():
     assert set(ESQUEMAS) == {
         "ver",
         "criar_arquivo",
         "substituir_trecho",
+        "acrescentar_ao_arquivo",
         "buscar",
         "executar",
         "perguntar_usuario",

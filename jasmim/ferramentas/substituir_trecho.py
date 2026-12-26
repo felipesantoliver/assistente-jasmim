@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import difflib
 import os
+from pathlib import Path
 from typing import Any
 
 from jasmim.ferramentas.base import ESCRITA, Contexto, ErroFerramenta, Plano, Resultado, cortar
@@ -25,6 +26,19 @@ ESQUEMA: dict[str, Any] = {
 }
 
 
+def _de_nome(c: str) -> bool:
+    return c.isalnum() or c == "_"
+
+
+def _corta_nome(texto: str, trecho: str) -> bool:
+    """O trecho começa ou termina no meio de um nome ou número (ler_arq em ler_arquivo)."""
+    inicio = texto.find(trecho)
+    fim = inicio + len(trecho)
+    return (inicio > 0 and _de_nome(texto[inicio - 1]) and _de_nome(trecho[0])) or (
+        fim < len(texto) and _de_nome(texto[fim]) and _de_nome(trecho[-1])
+    )
+
+
 def preparar(ctx: Contexto, args: dict[str, Any]) -> Plano:
     caminho, relativo = resolver(ctx.projeto, args["caminho"], escrita=True)
     texto, fim, bom = ler_texto(caminho, relativo)
@@ -35,9 +49,24 @@ def preparar(ctx: Contexto, args: dict[str, Any]) -> Plano:
         raise ErroFerramenta("trecho_nao_achado", caminho=relativo)
     if ocorrencias > 1 or texto.find(antigo, texto.find(antigo) + 1) != -1:
         raise ErroFerramenta("trecho_repetido", caminho=relativo, vezes=max(ocorrencias, 2))
+    if _corta_nome(texto, antigo):
+        raise ErroFerramenta("trecho_corta_nome", caminho=relativo)
     if antigo == novo:
         raise ErroFerramenta("sem_mudanca")
     resultado = texto.replace(antigo, novo, 1)
+    return plano_de_edicao(caminho, relativo, (texto, fim, bom), resultado, NOME, "fer.substituido")
+
+
+def plano_de_edicao(
+    caminho: Path,
+    relativo: str,
+    lido: tuple[str, str, bool],
+    resultado: str,
+    acao: str,
+    mensagem: str,
+) -> Plano:
+    """Plano que troca o texto de um arquivo existente, com o diff e a gravação atômica."""
+    texto, fim, bom = lido
     diff = "".join(
         difflib.unified_diff(
             texto.splitlines(keepends=True),
@@ -56,12 +85,12 @@ def preparar(ctx: Contexto, args: dict[str, Any]) -> Plano:
         os.chmod(temporario, caminho.stat().st_mode)
         os.replace(temporario, caminho)
         visivel = cortar(mascarar(diff), 4000)
-        return Resultado(True, t("fer.substituido", caminho=relativo) + "\n" + visivel, diff=diff)
+        return Resultado(True, t(mensagem, caminho=relativo) + "\n" + visivel, diff=diff)
 
     return Plano(
         aplicar=aplicar,
         descricao=cortar(mascarar(diff)),
         comando=relativo,
-        confirmacao="substituir_trecho",
+        confirmacao=acao,
         alvos=(relativo,),
     )

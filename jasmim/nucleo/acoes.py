@@ -13,7 +13,7 @@ from jasmim.nucleo.caderno import Caderno, Observacao
 from jasmim.nucleo.esquemas import CONSULTAS
 from jasmim.nucleo.orcamento import Repeticao
 
-GRAVAM = ("criar_arquivo", "substituir_trecho")
+GRAVAM = ("criar_arquivo", "substituir_trecho", "acrescentar_ao_arquivo")
 
 
 @dataclass

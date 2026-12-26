@@ -49,6 +49,37 @@ def resolver(projeto: Path, texto: str, *, escrita: bool = False) -> tuple[Path,
     return Path(real), relativo
 
 
+# formatos que um texto gravado não produz: precisam de um programa que os gere
+BINARIOS = frozenset(
+    {
+        ".xlsx",
+        ".xls",
+        ".xlsm",
+        ".docx",
+        ".doc",
+        ".pptx",
+        ".ppt",
+        ".odt",
+        ".ods",
+        ".pdf",
+        ".zip",
+        ".png",
+        ".jpg",
+        ".jpeg",
+        ".gif",
+        ".webp",
+        ".ico",
+        ".exe",
+        ".dll",
+    }
+)
+
+
+def recusar_binario(caminho: Path, relativo: str) -> None:
+    if caminho.suffix.lower() in BINARIOS:
+        raise ErroFerramenta("formato_binario", caminho=relativo)
+
+
 def ler_texto(caminho: Path, relativo: str, maximo: int = 4 << 20) -> tuple[str, str, bool]:
     """(texto com '\\n', fim de linha original, tem BOM). Só UTF-8, para não corromper."""
     if not caminho.is_file():

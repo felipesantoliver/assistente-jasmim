@@ -18,6 +18,8 @@ Query tools (read only):
 
 Action tools (change or run things):
 - criar_arquivo {caminho, conteudo}: only for a file that does not exist yet.
+- acrescentar_ao_arquivo {caminho, conteudo}: adds a new function or section at the end of an existing file.
+- Excel, Word, PDF and images cannot be written as text: create a .py script that generates them and run it with executar.
 - substituir_trecho {caminho, antigo, novo}: "antigo" is copied exactly from the file, with the same indentation, without the line number, and appears only once.
 - executar {comando}: list of arguments, no shell. Example: ["python","-m","pytest","-q"].
 - entregar_arquivos {arquivos, resumo}: shows finished files to the user.
