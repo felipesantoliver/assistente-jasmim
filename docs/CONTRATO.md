@@ -82,7 +82,7 @@ Campos lidos: `choices[0].message.content`, `reasoning_content`, `finish_reason`
 - **Servidor** (`ServidorFalhou.causa`): `oom`, `saiu`, `timeout`, `nao_iniciou`.
 - **Cliente** (`ErroCliente.codigo`): `conexao`, `http_<n>`, `resposta_invalida`. Subtipo `RespostaInvalida`: `conteudo_vazio`, `truncado`, `json_invalido`, `esquema_invalido`, `formato`.
 - **Tarefa** (`estado`): `concluida`, `precisa_oficina`, `verificacao_falhou`, `pergunta`, `sem_resposta`, `repetida`, `resposta_invalida`, `erro_modelo`, `orcamento_chamadas`, `orcamento_tempo`, `orcamento_tokens`.
-- **Ferramenta** (`Resultado.codigo_erro` e evento `erro`; texto em `erro.fer_<codigo>`): `argumentos`, `arquivo_grande`, `arquivo_mudou`, `binario`, `caminho_invalido`, `codificacao`, `comando_invalido`, `desconhecida`, `falta_argumento`, `fora_do_projeto`, `formato_binario`, `instalacao_recusada`, `intervalo_invalido`, `ja_existe`, `ja_no_arquivo`, `linha_fora`, `nao_e_pasta`, `nao_existe`, `nao_iniciou`, `pasta_protegida`, `projeto_amplo`, `recusado`, `segredo`, `sem_executor`, `sem_isolamento`, `sem_mudanca`, `sem_resposta`, `simbolo_ambiguo`, `simbolo_nao_achado`, `sintaxe`, `sistema`, `so_leitura`, `trecho_corta_nome`, `trecho_nao_achado`, `trecho_repetido`.
+- **Ferramenta** (`Resultado.codigo_erro` e evento `erro`; texto em `erro.fer_<codigo>`): `argumentos`, `arquivo_grande`, `arquivo_mudou`, `binario`, `caminho_invalido`, `codificacao`, `comando_invalido`, `desconhecida`, `falta_argumento`, `fora_do_projeto`, `formato_binario`, `instalacao_recusada`, `intervalo_invalido`, `ja_existe`, `ja_no_arquivo`, `linha_fora`, `nao_e_pasta`, `nao_existe`, `nao_iniciou`, `nome_invalido`, `nome_ja_existe`, `pasta_protegida`, `projeto_amplo`, `recusado`, `renome_ambiguo`, `segredo`, `sem_executor`, `sem_isolamento`, `sem_mudanca`, `sem_resposta`, `simbolo_ambiguo`, `simbolo_nao_achado`, `sintaxe`, `sistema`, `so_leitura`, `trecho_corta_nome`, `trecho_nao_achado`, `trecho_repetido`.
 - **CLI**: 0 sucesso, 1 falha, 2 configuração inválida, 130 interrompido.
 
 ## 5. Ferramentas
@@ -93,8 +93,9 @@ Ponto de entrada: `jasmim.ferramentas.usar(ctx, nome, args) -> Resultado(ok, tex
 |---|---|---|
 | `ver` | caminho, modo (`auto`, `outline`, `funcao`, `trecho`, `pasta`), simbolo, linha_inicial, linha_final | máximo 80 linhas, no formato `12| texto` (o prefixo não é do arquivo) |
 | `buscar` | **consulta**, modo (`texto`, `simbolo`, `referencias`, `testes`), limite (1 a 80, padrão 40) | pelo índice; texto é trecho literal, sem diferenciar maiúsculas |
-| `criar_arquivo` | **caminho**, **conteudo** | recusa se existir e recusa formatos binários (Office, PDF, imagens, zip, executáveis); grava UTF-8 com LF |
+| `criar_arquivo` | **caminho**, **conteudo** | recusa se existir (menos o arquivo criado pela própria tarefa, que é reescrito) e recusa formatos binários (Office, PDF, imagens, zip, executáveis); grava UTF-8 com LF |
 | `substituir_trecho` | **caminho**, **antigo**, **novo** | `antigo` único e exato, sem começar ou terminar no meio de um nome; mantém CRLF e BOM; devolve o diff |
+| `renomear` | **antigo**, **novo** | troca por palavra inteira em código e documentação; exige uma única definição no topo de um arquivo |
 | `acrescentar_ao_arquivo` | **caminho**, **conteudo** | arquivo existente; põe no fim; recusa binário e bloco que já está lá; mantém CRLF e BOM; devolve o diff |
 | `executar` | **comando** (lista, sem shell), tempo_s (só reduz o limite) | `python` vira o interpretador configurado |
 | `perguntar_usuario` | **pergunta**, **opcoes** (2 a 4), texto_livre (padrão sim) | resposta por `ctx.responder`; no terminal, `ferramentas.terminal` |
@@ -108,7 +109,7 @@ Ponto de entrada: `jasmim.ferramentas.usar(ctx, nome, args) -> Resultado(ok, tex
 
 ## 6. Permissões
 
-`execucao.nivel`: `leitura` (recusa o que escreve ou executa), `perguntar` (padrão) e `automatico`. O índice em `.agente/` é atualizado em qualquer nível. O `pedido_confirmacao` tem `opcoes` `["sim","nao"]` e só `sim` autoriza; sem quem responda, recusa. `acao`: `criar_arquivo`, `substituir_trecho`, `acrescentar_ao_arquivo`, `entregar_arquivos`, `executar`, `executar_sem_isolamento`, `verificar`, `verificar_sem_isolamento`. Na edição, `descricao` é o diff, antes de gravar.
+`execucao.nivel`: `leitura` (recusa o que escreve ou executa), `perguntar` (padrão) e `automatico`. O índice em `.agente/` é atualizado em qualquer nível. O `pedido_confirmacao` tem `opcoes` `["sim","nao"]` e só `sim` autoriza; sem quem responda, recusa. `acao`: `criar_arquivo`, `substituir_trecho`, `acrescentar_ao_arquivo`, `renomear`, `entregar_arquivos`, `executar`, `executar_sem_isolamento`, `verificar`, `verificar_sem_isolamento`. Na edição, `descricao` é o diff, antes de gravar.
 
 Sem isolamento total, `executar` **pede confirmação mesmo no automático**. Com `execucao.sem_isolamento = "recusar"`, não executa.
 
@@ -163,7 +164,7 @@ Cada chamada devolve um objeto com `acao` primeiro; o esquema (`oneOf`) só cont
 | `acao` | Campos | Efeito no código |
 |---|---|---|
 | `precisa` | `consultas`: 1 a 3 `{ferramenta: ver\|buscar, args}` | roda as consultas |
-| `usar_ferramentas` | `chamadas`: 1 a 3 `{ferramenta: criar_arquivo\|substituir_trecho\|acrescentar_ao_arquivo\|executar\|entregar_arquivos, args}` | roda em ordem; se uma falhar, pula as seguintes |
+| `usar_ferramentas` | `chamadas`: 1 a 3 `{ferramenta: criar_arquivo\|substituir_trecho\|acrescentar_ao_arquivo\|renomear\|executar\|entregar_arquivos, args}` | roda em ordem; se uma falhar, pula as seguintes |
 | `perguntar` | `pergunta` (até 300), `opcoes` (2 a 4, até 100, sem repetir) | chama `perguntar_usuario` |
 | `concluir` | `resumo` (até 1200) | verifica (se algo mudou); passando, encerra |
 | `plano` | `passos`: 1 a 8 textos | vão para o caderno |

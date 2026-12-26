@@ -16,6 +16,7 @@ DE_ACAO = (
     "criar_arquivo",
     "substituir_trecho",
     "acrescentar_ao_arquivo",
+    "renomear",
     "executar",
     "entregar_arquivos",
 )

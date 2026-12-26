@@ -2,16 +2,29 @@
 
 from __future__ import annotations
 
+import io
 import json
 import re
 import tomllib
 import warnings
+import zipfile
 from collections import Counter
 from pathlib import Path, PurePosixPath
 
+from jasmim.i18n import t
 from jasmim.indice import Indice, simbolos
 
 MAX_RELACIONADOS = 30
+# a parte que todo arquivo Office de verdade tem, por extensão
+_OFFICE = {".docx": "word/document.xml", ".xlsx": "xl/workbook.xml"}
+
+
+def _formato_errado(dados: bytes, parte: str) -> bool:
+    try:
+        with zipfile.ZipFile(io.BytesIO(dados)) as arquivo:
+            return parte not in arquivo.namelist()
+    except zipfile.BadZipFile:
+        return True
 
 
 def _erro_de_sintaxe(relativo: str, dados: bytes) -> str:
@@ -26,6 +39,8 @@ def _erro_de_sintaxe(relativo: str, dados: bytes) -> str:
             json.loads(dados.decode("utf-8-sig"))
         elif sufixo == ".toml":
             tomllib.loads(dados.decode("utf-8-sig"))
+        elif sufixo in _OFFICE and _formato_errado(dados, _OFFICE[sufixo]):
+            return t(f"verif.nao_e_{sufixo[1:]}", caminho=relativo)
     except SyntaxError as erro:
         return f"{relativo}:{erro.lineno}: {erro.msg}"
     except (ValueError, RecursionError) as erro:

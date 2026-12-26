@@ -6,7 +6,7 @@ Assistente de IA **local, offline por padrão**, no estilo do Claude Code: conve
 
 ## Estado
 
-Fase 1 (Núcleo, por linha de comando), lotes 1 a 3: download e calibração do modelo, índice do projeto, oito ferramentas, executor isolado, orquestrador e os modos Conversa e Oficina. Faltam a verificação automática e a medição das 25 tarefas (lote 4). Detalhes em `docs/ESTADO.md` e `docs/CONTRATO.md`.
+Fase 1 (Núcleo, por linha de comando), lotes 1 a 3: download e calibração do modelo, índice do projeto, nove ferramentas, executor isolado, orquestrador e os modos Conversa e Oficina. Faltam a verificação automática e a medição das 25 tarefas (lote 4). Detalhes em `docs/ESTADO.md` e `docs/CONTRATO.md`.
 
 Alvo: Ryzen 5 5500, 16 GB de RAM, RX 580 8 GB (Vulkan). Windows 10/11 ou Linux x86-64.
 

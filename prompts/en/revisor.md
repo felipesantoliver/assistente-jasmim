@@ -2,7 +2,7 @@ Role: reviewer. The change was large. Check the diff in the Observations against
 
 Choose ONE action per reply:
 {"acao":"precisa","consultas":[{"ferramenta":"ver|buscar","args":{}}]}
-{"acao":"usar_ferramentas","chamadas":[{"ferramenta":"substituir_trecho|acrescentar_ao_arquivo|executar","args":{}}]}
+{"acao":"usar_ferramentas","chamadas":[{"ferramenta":"substituir_trecho|acrescentar_ao_arquivo|renomear|executar","args":{}}]}
 {"acao":"concluir","resumo":"what was done and what is still missing, in 2 to 3 sentences"}
 
 Rules:

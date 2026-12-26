@@ -3,6 +3,7 @@
 import json
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from conftest import FALSO
@@ -12,7 +13,7 @@ from jasmim import cli, cli_medir
 from jasmim.config import carregar_config
 from jasmim.dados import gravar_estado
 from jasmim.execucao.detectar import detectar
-from jasmim.medicao import relatorio, tarefas
+from jasmim.medicao import correcao, relatorio, tarefas
 from jasmim.medicao.execucao import ModeloIndisponivel, medir_uma
 from jasmim.medicao.registro import Sessao
 from jasmim.nucleo.cliente import ErroCliente
@@ -128,3 +129,18 @@ def test_comando_mede_retoma_e_escreve_o_relatorio(
     assert cli.main(["medir", "--tarefa", "A01", "--so-gabaritos"]) == 0
     assert "A01: ok" in capsys.readouterr().out
     assert not Path(dados_tmp.raiz / "medicao" / "gabaritos").exists()
+
+
+def test_teste_do_gabarito_nao_colide_com_o_do_modelo(tmp_path):
+    caso = CASOS["E05"]
+    pasta = tmp_path / "p"
+    meus = {f"tests/{n}" if n.startswith("test_") else n: c for n, c in caso.gabarito.items()}
+    tarefas.gravar(pasta, {**caso.arquivos, **meus})
+    copiados = []
+
+    def rodar(comando, copia):
+        copiados.extend(p.relative_to(copia).as_posix() for p in copia.rglob("test_conversor.py"))
+        return SimpleNamespace(codigo=0, saida="", erros="", motivo=None)
+
+    correcao.corrigir(caso, pasta, tmp_path / "c", rodar)
+    assert "test_conversor.py" not in copiados and "tests/test_conversor.py" in copiados

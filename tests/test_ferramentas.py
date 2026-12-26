@@ -18,6 +18,7 @@ def test_as_oito_ferramentas():
         "criar_arquivo",
         "substituir_trecho",
         "acrescentar_ao_arquivo",
+        "renomear",
         "buscar",
         "executar",
         "perguntar_usuario",

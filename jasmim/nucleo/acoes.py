@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -13,7 +14,7 @@ from jasmim.nucleo.caderno import Caderno, Observacao
 from jasmim.nucleo.esquemas import CONSULTAS
 from jasmim.nucleo.orcamento import Repeticao
 
-GRAVAM = ("criar_arquivo", "substituir_trecho", "acrescentar_ao_arquivo")
+GRAVAM = ("criar_arquivo", "substituir_trecho", "acrescentar_ao_arquivo", "renomear")
 
 
 @dataclass
@@ -70,13 +71,21 @@ def aplicar(
         antes = orfas.definidos(ctx, caminho) if nome in GRAVAM else set()
         resultado = usar(ctx, nome, args)
         efeitos.executadas += 1
+        if nome == "executar":
+            linha = " ".join(args.get("comando", []))[:200]
+            caderno.comando_falhou = "" if resultado.ok else linha
         caderno.anotar(Observacao(titulo, resultado.texto, resultado.ok, assinatura))
         repeticao.registrar(assinatura)
         if resultado.ok and nome in GRAVAM:
             repeticao.mudou()
             caderno.removidos |= antes - orfas.definidos(ctx, caminho)
-            caderno.tocar(caminho)
-            _marcar_desatualizadas(caderno, caminho)
+            # renomear mexe em vários arquivos: os nomes vêm do diff
+            mudados = (
+                [caminho] if caminho else re.findall(r"^\+\+\+ b/(.+?)$", resultado.diff, re.M)
+            )
+            for mudado in mudados:
+                caderno.tocar(mudado)
+                _marcar_desatualizadas(caderno, mudado)
             if nome == "criar_arquivo":
                 efeitos.linhas_alteradas += args["conteudo"].count("\n") + 1
                 efeitos.diffs.append(f"+++ {caminho}\n{resultado.diff}")

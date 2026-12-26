@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 from typing import Any
 
+from jasmim.ferramentas import importacoes
 from jasmim.ferramentas.base import ESCRITA, Contexto, ErroFerramenta, Plano, Resultado, cortar
 from jasmim.ferramentas.caminhos import ler_texto, resolver
 from jasmim.i18n import t
@@ -54,6 +55,8 @@ def preparar(ctx: Contexto, args: dict[str, Any]) -> Plano:
     if antigo == novo:
         raise ErroFerramenta("sem_mudanca")
     resultado = texto.replace(antigo, novo, 1)
+    if caminho.suffix.lower() == ".py":
+        resultado = importacoes.completar(texto, resultado)
     return plano_de_edicao(caminho, relativo, (texto, fim, bom), resultado, NOME, "fer.substituido")
 
 

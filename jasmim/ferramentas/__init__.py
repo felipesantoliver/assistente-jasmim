@@ -1,4 +1,4 @@
-"""As 8 ferramentas do núcleo e o despachante: valida, pede permissão, roda e emite eventos."""
+"""As 9 ferramentas do núcleo e o despachante: valida, pede permissão, roda e emite eventos."""
 
 from __future__ import annotations
 
@@ -22,6 +22,7 @@ from jasmim.ferramentas import (
     entregar_arquivos,
     executar,
     perguntar_usuario,
+    renomear,
     substituir_trecho,
     ver,
 )
@@ -35,6 +36,7 @@ MODULOS = {
         criar_arquivo,
         substituir_trecho,
         acrescentar_ao_arquivo,
+        renomear,
         buscar,
         executar,
         perguntar_usuario,

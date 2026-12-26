@@ -57,6 +57,7 @@ def executar_tarefa(
     ctx.permissoes.confirmar = orcamento.pausando(originais[0])
     ctx.responder = orcamento.pausando(originais[1])
     ctx.antes_de_alterar = restauracao.antes_de_alterar
+    ctx.criados.clear()
     try:
         ciclo = Ciclo(
             lambda: Tarefa(motor, ctx, pedido),
@@ -79,6 +80,9 @@ def executar_tarefa(
             if estado == "concluida":
                 estado = "verificacao_falhou"
             texto = f"{texto}\n{t('tarefa.orfas', usos=usos)}"
+        # o resumo é do modelo: não deixa passar como feito um comando que não rodou
+        if estado == "concluida" and tarefa.caderno.comando_falhou:
+            texto = f"{texto}\n{t('tarefa.comando_falhou', comando=tarefa.caderno.comando_falhou)}"
         arquivos = restauracao.alterados()
         tarefa.caderno.gravar(ctx.projeto)
     finally:

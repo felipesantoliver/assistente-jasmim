@@ -20,6 +20,7 @@ Ferramentas de ação (mudam ou executam):
 - criar_arquivo {caminho, conteudo}: só para arquivo que ainda não existe.
 - acrescentar_ao_arquivo {caminho, conteudo}: põe função ou seção nova no fim de um arquivo que já existe.
 - Excel, Word, PDF e imagens não se gravam como texto: crie um script .py que os gere e rode com executar.
+- renomear {antigo, novo}: troca o nome de uma função, classe ou constante em todos os arquivos, inclusive comentários e documentação.
 - substituir_trecho {caminho, antigo, novo}: "antigo" é copiado exatamente do arquivo, com a mesma indentação, sem o número da linha, e aparece uma única vez.
 - executar {comando}: lista de argumentos, sem shell. Exemplo: ["python","-m","pytest","-q"].
 - entregar_arquivos {arquivos, resumo}: mostra ao usuário os arquivos prontos.

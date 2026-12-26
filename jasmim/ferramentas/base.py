@@ -70,6 +70,8 @@ class Contexto:
     python: str = ""  # interpretador usado pelo executar ("" = o do app)
     # ponto de restauração: chamado com os alvos antes de qualquer escrita ou execução
     antes_de_alterar: Callable[[tuple[str, ...]], None] | None = None
+    # arquivos que a própria tarefa criou: esses o criar_arquivo pode reescrever
+    criados: set[str] = field(default_factory=set)
 
     def __post_init__(self) -> None:
         self.projeto = Path(self.projeto).resolve(strict=True)

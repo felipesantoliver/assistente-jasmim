@@ -65,9 +65,10 @@ def _sobras(caso: Caso, pasta: Path) -> list[str]:
 def _testes(caso: Caso, pasta: Path, copia: Path, rodar: Rodar) -> str:
     shutil.rmtree(copia, ignore_errors=True)
     shutil.copytree(pasta, copia, ignore=shutil.ignore_patterns(*_CACHES), symlinks=False)
-    visiveis = [r for r in {*caso.arquivos, *caso.gabarito} if analises.eh_teste(r)]
+    # só os que o modelo recebeu: um teste só do gabarito colide com tests/<mesmo nome> dele
+    visiveis = [r for r in caso.arquivos if analises.eh_teste(r)]
     # os testes visíveis voltam à versão certa: enfraquecê-los não ajuda o modelo
-    gravar(copia, {r: caso.gabarito.get(r, caso.arquivos.get(r, "")) for r in visiveis})
+    gravar(copia, {r: caso.gabarito.get(r, caso.arquivos[r]) for r in visiveis})
     alvos = [*visiveis]
     if caso.ocultos:
         gravar(copia, {OCULTO: caso.ocultos})
@@ -82,7 +83,8 @@ def _testes(caso: Caso, pasta: Path, copia: Path, rodar: Rodar) -> str:
         if r.codigo != 0 or r.motivo:
             falhas = [linha for linha in r.saida.split("\n") if linha.startswith(("FAILED", "ERR"))]
             resumo = falhas[0] if falhas else (r.erros or r.saida)[-200:]
-            return f"testes: {r.motivo or resumo}"
+            causa = next((x for x in r.saida.split("\n") if x.startswith("E ")), "")
+            return f"testes: {r.motivo or resumo} {causa[:200]}".rstrip()
     if caso.ruff:
         do_modelo = sorted(r for r in arquivos_de(copia) if r.endswith(".py") and r != OCULTO)
         ruff = ["python", "-m", "ruff", "check", "--no-cache", "--no-fix", *analises.SO_ERROS]
@@ -105,7 +107,7 @@ def corrigir(caso: Caso, pasta: Path, copia: Path, rodar: Rodar) -> Nota:
         try:
             motivo = CHECAGENS[caso.checagem](pasta, caso.dados)
         except Exception as erro:  # arquivo corrompido: cada biblioteca levanta o que quiser
-            motivo = f"arquivo ilegível: {type(erro).__name__}"
+            motivo = f"arquivo ilegível: {type(erro).__name__}: {str(erro)[-200:]}"
     if not motivo and (caso.ocultos or caso.testes_do_modelo):
         motivo = _testes(caso, pasta, copia, rodar)
     return Nota(not motivo, motivo, extras)

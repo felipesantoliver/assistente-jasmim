@@ -230,3 +230,10 @@ def test_renome_insistido_pela_metade_avisa(cfg, ctx, escrever):
     modelo = Roteiro(usar(DEF), concluir(), concluir())
     r = executar_tarefa(modelo, cfg, ctx, "renomeie somar para adicionar")
     assert r.estado == "verificacao_falhou" and "b.py:1" in r.texto
+
+
+def test_nao_deixa_passar_comando_recusado_como_feito(cfg, ctx):
+    ctx.permissoes.confirmar = lambda _: "nao"
+    modelo = Roteiro(usar(("executar", {"comando": ["python", "a.py"]})), concluir("Gerado."))
+    r = executar_tarefa(modelo, cfg, ctx, "rode o a.py")
+    assert "python a.py" in r.texto
