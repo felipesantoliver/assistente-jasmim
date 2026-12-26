@@ -50,7 +50,7 @@ def test_a_falha_volta_ao_modelo_e_ele_conserta(cfg, ctx, projeto):
     r = executar_tarefa(modelo, cfg, ctx, "some", verificador=verificador)
     assert (r.estado, r.chamadas, verificador.vezes) == ("concluida", 4, 2)
     assert "FAILED test_somar" in modelo.pedidos[2]["mensagens"][1]["content"]
-    assert r.ponto == listar_pontos(projeto)[0].id
+    assert r.ponto == listar_pontos(projeto, cfg.dados.raiz)[0].id
 
 
 def test_sem_mudanca_entre_tentativas_nao_verifica_de_novo(cfg, ctx):

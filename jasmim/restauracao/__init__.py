@@ -1,4 +1,4 @@
-"""Pontos de restauração e Desfazer por tarefa, em `.agente/restauracao/`."""
+"""Pontos de restauração e Desfazer por tarefa, na pasta de dados do usuário."""
 
 from jasmim.restauracao.ponto import Relatorio, Restauracao, abrir, listar_pontos
 

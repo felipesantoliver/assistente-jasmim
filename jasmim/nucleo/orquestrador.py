@@ -52,7 +52,7 @@ def executar_tarefa(
         emissor=ctx.emissor,
         pensar_planejador=pensar_planejador,
     )
-    restauracao = Restauracao(ctx.projeto, pedido)
+    restauracao = Restauracao(ctx.projeto, cfg.dados.raiz, pedido)
     originais = ctx.permissoes.confirmar, ctx.responder, ctx.antes_de_alterar
     ctx.permissoes.confirmar = orcamento.pausando(originais[0])
     ctx.responder = orcamento.pausando(originais[1])
@@ -93,4 +93,5 @@ def executar_tarefa(
         arquivos=arquivos,
         trilha=motor.trilha,
         ponto=restauracao.ponto.id if restauracao.ponto else None,
+        repetidas=motor.repetidas,
     )

@@ -24,7 +24,7 @@ def test_ruff_pytest_e_linha_de_base_isolados(dados_tmp, projeto, escrever):
     ctx.permissoes.nivel = "automatico"
     saidas = []
     ctx.emissor.assinar(lambda e: saidas.append(e.dados) if e.tipo == "saida" else None)
-    r = Restauracao(projeto)
+    r = Restauracao(projeto, dados_tmp.raiz)
     r.antes_de_alterar()
     escrever("a.py", "def somar(a, b):\n    return a - b\n")
     v = VerificadorReal().verificar(ctx, r)

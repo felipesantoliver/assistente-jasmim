@@ -10,7 +10,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from jasmim import __version__, cli_desfazer, cli_diagnostico, cli_tarefa, i18n
+from jasmim import __version__, cli_desfazer, cli_diagnostico, cli_medir, cli_tarefa, i18n
 from jasmim.config import IDIOMAS, Config, ConfigInvalida, carregar_config
 from jasmim.dados import gravar_estado, ler_estado
 from jasmim.eventos import Emissor, Evento
@@ -284,6 +284,7 @@ def _construir_parser() -> argparse.ArgumentParser:
     cli_diagnostico.registrar(sub, cmd_sobre)
     cli_tarefa.registrar(sub)
     cli_desfazer.registrar(sub)
+    cli_medir.registrar(sub)
     return parser
 
 

@@ -25,7 +25,7 @@ def ctx(dados_tmp, projeto, escrever):
 
 
 def verificar(ctx, mudancas: dict[str, str], **opcoes):
-    r = Restauracao(ctx.projeto)
+    r = Restauracao(ctx.projeto, ctx.projeto.parent / "dados")
     r.antes_de_alterar()
     for nome, conteudo in mudancas.items():
         (ctx.projeto / nome).write_text(conteudo, encoding="utf-8", newline="")
@@ -102,6 +102,19 @@ def test_sem_autorizacao_so_confere_o_que_nao_executa(ctx):
     v = verificar(ctx, {"a.py": "def somar(a, b):\n    return a - b\n"})
     assert v.ok and len(pedidos) == 1 and pedidos[0]["acao"].startswith("verificar"), v
     assert v.notas and "ruff" in v.notas[0]
+
+
+def test_estilo_nao_reprova_sem_configuracao_do_projeto(ctx, escrever):
+    estilo = (
+        SOMA
+        + "\n\ndef junta(x=[]):\n    try:\n        return x\n    except Exception:\n        pass\n"
+    )
+    assert verificar(ctx, {"a.py": estilo}).ok
+    escrever("ruff.toml", '[lint]\nselect = ["B"]\n')  # o projeto pede mais: vale o dele
+    v = verificar(ctx, {"a.py": estilo + "\n"})
+    assert v.ok  # B006 já existia antes desta segunda mudança
+    v = verificar(ctx, {"a.py": estilo + "\n\ndef outra(y={}):\n    return y\n"})
+    assert (v.ok, v.passo) == (False, "ruff") and "B006" in v.resumo, v
 
 
 def test_ferramenta_ausente_vira_nota(ctx, monkeypatch):

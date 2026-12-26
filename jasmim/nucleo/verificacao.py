@@ -60,7 +60,8 @@ class _Rodada:
         arquivos = self._existentes(".py")
         if not arquivos:
             return
-        r = self.rodador.rodar(RUFF + arquivos)
+        ruff = [*RUFF, *analises.opcoes_ruff(self.ctx.projeto)]
+        r = self.rodador.rodar(ruff + arquivos)
         if r.codigo == 0:
             return
         if "No module named ruff" in r.erros:
@@ -70,7 +71,7 @@ class _Rodada:
         antes: Counter = Counter()
         codigo_antes = 0
         if velhos:
-            b = self.rodador.rodar(RUFF + velhos, na_base=True)
+            b = self.rodador.rodar(ruff + velhos, na_base=True)
             antes, codigo_antes = analises.falhas_ruff(b.saida), b.codigo
         novas = analises.falhas_ruff(r.saida) - antes
         if novas:

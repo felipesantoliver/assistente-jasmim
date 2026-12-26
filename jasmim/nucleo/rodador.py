@@ -86,6 +86,7 @@ class Rodador:
         if self._base is None:
             destino = Path(tempfile.mkdtemp(prefix="jasmim-base-")).resolve()
             projeto = self.ctx.projeto
+            dados = self.mudancas.raiz_dados.resolve()
 
             def pular(pasta: str, nomes: list[str]) -> list[str]:
                 fora = []
@@ -95,7 +96,7 @@ class Rodador:
                         caminho
                     )
                     segredo = eh_segredo(caminho.relative_to(projeto).as_posix())
-                    if pesada or segredo or caminho.is_symlink():
+                    if pesada or segredo or caminho.is_symlink() or caminho.resolve() == dados:
                         fora.append(nome)
                 return fora
 

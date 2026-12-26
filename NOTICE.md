@@ -11,7 +11,17 @@ O Assistente Jasmim é licenciado sob MIT. Este arquivo lista o que ele usa. Só
 | psutil | BSD-3-Clause | memória do servidor e do sistema |
 | typing_extensions | PSF-2.0 | dependência do referencing em Python < 3.13 |
 
-`typing_extensions` usa a PSF-2.0, uma licença permissiva que não está na lista MIT/BSD/ISC/Apache-2.0. **Sinalizada para aprovação** (decisão em aberto 7 em `DECISOES.md`).
+`typing_extensions` usa a PSF-2.0, uma licença permissiva que não está na lista MIT/BSD/ISC/Apache-2.0. **Aprovada** (decisão 52 em `DECISOES.md`).
+
+## Extra opcional `medicao` (tarefas E02 e E04)
+
+| Pacote | Licença |
+|---|---|
+| openpyxl | MIT |
+| et_xmlfile | MIT |
+| python-docx | MIT |
+| lxml | BSD-3-Clause |
+| typing_extensions | PSF-2.0 |
 
 ## Programas do sistema chamados no Linux (não distribuídos)
 

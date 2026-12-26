@@ -22,11 +22,13 @@ class Varredura:
     pastas: list[str] = field(default_factory=list)
 
 
-def varrer(projeto: Path) -> Varredura:
+def varrer(projeto: Path, *, excluir: list[str] | None = None) -> Varredura:
     """Os mesmos ignorados do índice, mas com binários. Segredos nunca são copiados."""
-    v = Varredura()
+    v = Varredura(ignorados=list(excluir or []))
     total = 0
     for relativo, caminho, pasta in ignorar.percorrer(projeto, ignorado=v.ignorados.append):
+        if excluir and sob(relativo, excluir):
+            continue
         if pasta:
             v.pastas.append(relativo)
             continue

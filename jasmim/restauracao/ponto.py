@@ -6,15 +6,16 @@ vira conflito e fica como está.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
+import re
 import uuid
 from collections.abc import Iterable
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
 
-from jasmim.indice.indice import pasta_agente
 from jasmim.restauracao.armazem import Armazem, escolher
 from jasmim.restauracao.arquivos import apagar, gravar, sob, varrer
 from jasmim.segredos import eh_segredo, mascarar
@@ -43,15 +44,33 @@ class Relatorio:
     fora: list[str] = field(default_factory=list)  # grandes demais para o ponto
 
 
-def _raiz(projeto: Path) -> Path:
-    return pasta_agente(projeto) / "restauracao"
+def pasta_dos_pontos(raiz_dados: Path, projeto: Path) -> Path:
+    """Fica na pasta de dados: o código executado só escreve dentro do projeto."""
+    real = os.path.normcase(os.path.realpath(projeto))
+    nome = re.sub(r"[^A-Za-z0-9_-]", "_", Path(projeto).resolve().name)[:30] or "projeto"
+    marca = hashlib.sha256(real.encode("utf-8")).hexdigest()[:12]
+    return Path(raiz_dados) / "restauracao" / f"{nome}-{marca}"
+
+
+def dentro_do_projeto(caminho: Path, projeto: Path) -> list[str]:
+    """[caminho relativo] se a pasta de dados estiver dentro do projeto; senão []."""
+    try:
+        relativo = Path(caminho).resolve().relative_to(Path(projeto).resolve())
+    except ValueError:
+        return []
+    return [relativo.as_posix()] if relativo.parts else []
 
 
 class Restauracao:
     """O ponto só é criado antes da primeira escrita ou execução."""
 
-    def __init__(self, projeto: Path, pedido: str = "", *, armazem: str | None = None) -> None:
+    def __init__(
+        self, projeto: Path, raiz_dados: Path, pedido: str = "", *, armazem: str | None = None
+    ) -> None:
         self.projeto = Path(projeto).resolve()
+        self.raiz_dados = Path(raiz_dados)
+        self.raiz = pasta_dos_pontos(self.raiz_dados, self.projeto)
+        self._excluir = dentro_do_projeto(self.raiz_dados, self.projeto)
         self.pedido = mascarar(pedido.strip())[:200]
         self._preferido = armazem
         self._armazem: Armazem | None = None
@@ -62,13 +81,13 @@ class Restauracao:
     def armazem(self) -> Armazem:
         if self._armazem is None:
             preferido = self.ponto.armazem if self.ponto else self._preferido
-            self._armazem = escolher(_raiz(self.projeto), preferido)
+            self._armazem = escolher(self.raiz, preferido)
         return self._armazem
 
     def antes_de_alterar(self, alvos: Iterable[str] = ()) -> None:
         """Chamado pelo despachante antes de gravar ou executar. Falhou, não grava."""
         if self.ponto is None:
-            v = varrer(self.projeto)
+            v = varrer(self.projeto, excluir=self._excluir)
             agora = datetime.now()
             self.ponto = Ponto(
                 id=f"{agora:%Y%m%d-%H%M%S}-{uuid.uuid4().hex[:4]}",
@@ -99,7 +118,8 @@ class Restauracao:
         p = self.ponto
         if p is None:
             return {}
-        novos = [r for r in varrer(self.projeto).arquivos if not sob(r, p.ignorados)]
+        varridos = varrer(self.projeto, excluir=self._excluir).arquivos
+        novos = [r for r in varridos if not sob(r, p.ignorados)]
         estado = {}
         for relativo in {*p.antes, *p.extras, *novos}:
             caminho = self.projeto / relativo
@@ -136,14 +156,15 @@ class Restauracao:
             return
         depois = self.atual()
         if depois == self.ponto.antes and not self._grandes_mudados():
-            (_raiz(self.projeto) / "pontos" / f"{self.ponto.id}.json").unlink(missing_ok=True)
+            (self.raiz / "pontos" / f"{self.ponto.id}.json").unlink(missing_ok=True)
             self.ponto = None
             return
         self.ponto.depois = depois
         self._salvar()
 
     def _grandes_mudados(self) -> list[str]:
-        antes, agora = self.ponto.grandes, varrer(self.projeto).grandes
+        antes = self.ponto.grandes
+        agora = varrer(self.projeto, excluir=self._excluir).grandes
         nomes = {*antes, *(r for r in agora if not sob(r, self.ponto.ignorados))}
         return sorted(r for r in nomes if antes.get(r) != agora.get(r))
 
@@ -178,17 +199,17 @@ class Restauracao:
         return r
 
     def _salvar(self) -> None:
-        destino = _raiz(self.projeto) / "pontos" / f"{self.ponto.id}.json"
+        destino = self.raiz / "pontos" / f"{self.ponto.id}.json"
         destino.parent.mkdir(parents=True, exist_ok=True)
         temporario = destino.with_suffix(".tmp")
         temporario.write_text(json.dumps(asdict(self.ponto), ensure_ascii=False), encoding="utf-8")
         os.replace(temporario, destino)
 
 
-def listar_pontos(projeto: Path) -> list[Ponto]:
+def listar_pontos(projeto: Path, raiz_dados: Path) -> list[Ponto]:
     """Do mais novo ao mais antigo. Arquivo ilegível é ignorado."""
     pontos = []
-    for arquivo in (Path(projeto) / ".agente" / "restauracao" / "pontos").glob("*.json"):
+    for arquivo in (pasta_dos_pontos(raiz_dados, projeto) / "pontos").glob("*.json"):
         try:
             pontos.append(Ponto(**json.loads(arquivo.read_text(encoding="utf-8"))))
         except (OSError, ValueError, TypeError):
@@ -196,7 +217,7 @@ def listar_pontos(projeto: Path) -> list[Ponto]:
     return sorted(pontos, key=lambda p: (p.criado, p.id), reverse=True)
 
 
-def abrir(projeto: Path, ponto: Ponto) -> Restauracao:
-    r = Restauracao(projeto, ponto.pedido)
+def abrir(projeto: Path, raiz_dados: Path, ponto: Ponto) -> Restauracao:
+    r = Restauracao(projeto, raiz_dados, ponto.pedido)
     r.ponto = ponto
     return r

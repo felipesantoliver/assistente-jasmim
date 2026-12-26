@@ -22,6 +22,7 @@ class ResultadoTarefa:
     arquivos: list[str] = field(default_factory=list)
     trilha: list[tuple[str, str]] = field(default_factory=list)  # (papel, ação)
     ponto: str | None = None  # ponto de restauração, se algo mudou
+    repetidas: int = 0
 
 
 def texto_da_parada(fim: Encerrar) -> str:
@@ -39,6 +40,7 @@ def publicar(
     arquivos: list[str],
     trilha: list[tuple[str, str]],
     ponto: str | None = None,
+    repetidas: int = 0,
 ) -> ResultadoTarefa:
     r = ResultadoTarefa(
         estado=estado,
@@ -51,6 +53,7 @@ def publicar(
         arquivos=list(arquivos),
         trilha=list(trilha),
         ponto=ponto,
+        repetidas=repetidas,
     )
     emissor.emitir(
         "tarefa_concluida",

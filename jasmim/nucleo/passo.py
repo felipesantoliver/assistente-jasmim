@@ -39,6 +39,7 @@ class Motor:
     pensar_planejador: bool = False  # variante C, só para medição
     por_papel: Counter = field(default_factory=Counter)
     trilha: list[tuple[str, str]] = field(default_factory=list)  # (papel, ação)
+    repetidas: int = 0  # chamadas de ferramenta recusadas por repetição
 
     def acoes_permitidas(self, papel: Papel) -> tuple[str, ...]:
         ultima = self.por_papel[papel.nome] >= papel.max_chamadas - 1

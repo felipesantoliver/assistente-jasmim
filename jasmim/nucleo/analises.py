@@ -92,6 +92,22 @@ def relacionados(
     return sorted(achados)[:MAX_RELACIONADOS]
 
 
+# O ruff 0.17 liga centenas de regras por padrão, inclusive de estilo, que reprovariam código
+# que funciona. Projeto sem configuração própria é conferido só por erros (E4, E7, E9 e F).
+SO_ERROS = ("--isolated", "--select", "E4,E7,E9,F")
+
+
+def opcoes_ruff(projeto: Path) -> tuple[str, ...]:
+    """() se o projeto configura o ruff; senão as opções que restringem a erros."""
+    if any((projeto / nome).is_file() for nome in ("ruff.toml", ".ruff.toml")):
+        return ()
+    try:
+        texto = (projeto / "pyproject.toml").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return SO_ERROS
+    return () if "[tool.ruff" in texto else SO_ERROS
+
+
 _RUFF = re.compile(r"^(?P<arquivo>.+?):\d+:\d+: (?P<resto>.+)$", re.MULTILINE)
 _PYTEST = re.compile(r"^(?:FAILED|ERROR) (.+?)(?: - .*)?$", re.MULTILINE)
 

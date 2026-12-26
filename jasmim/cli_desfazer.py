@@ -28,7 +28,7 @@ def cmd_desfazer(args: argparse.Namespace, cfg: Config) -> int:
     if not pasta.is_dir():
         print(t("tarefa.pasta_invalida", pasta=args.pasta), file=sys.stderr)
         return 1
-    pontos = listar_pontos(pasta)
+    pontos = listar_pontos(pasta, cfg.dados.raiz)
     if args.listar:
         for p in pontos:
             marca = t("desfazer.marca_desfeito") if p.desfeito else ""
@@ -40,7 +40,7 @@ def cmd_desfazer(args: argparse.Namespace, cfg: Config) -> int:
     if not escolhidos:
         print(t("desfazer.nada"))
         return 1
-    restauracao = abrir(pasta, escolhidos[0])
+    restauracao = abrir(pasta, cfg.dados.raiz, escolhidos[0])
     print(f"{escolhidos[0].id}  {escolhidos[0].pedido}")
     try:
         previsto = restauracao.desfazer(forcar=args.forcar, simular=True)

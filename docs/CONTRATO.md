@@ -1,6 +1,6 @@
-# Contrato núcleo ↔ interface (versão 0.3)
+# Contrato núcleo ↔ interface (versão 1.0)
 
-Este documento vale mais que os `PLANO-*.md`. Versão 0.4 (lote 4A da fase 1): acrescenta **verificação**, **pontos de restauração** e o orçamento por abordagem. Endpoints locais para a interface e o relatório de medição ainda faltam (1.0, no lote 4B). Eventos: `jasmim/eventos.py`; ações: `jasmim/nucleo/esquemas.py`.
+Este documento vale mais que os `PLANO-*.md`. Versão 1.0 (fim da fase 1): eventos, esquemas, ferramentas, permissões, arquivos, códigos de erro, verificação, restauração e medição. O que a interface ainda vai exigir do núcleo está na seção 16. Eventos: `jasmim/eventos.py`; ações: `jasmim/nucleo/esquemas.py`.
 
 ## 1. Eventos
 
@@ -58,6 +58,10 @@ Ficam na pasta de dados: `JASMIM_DADOS`, senão `%LOCALAPPDATA%\Jasmim` (Windows
 
 **`projetos.toml`** (opcional, escrito pelo usuário): `[[projeto]]` com `pasta` e `fumaca` (lista com o comando do teste de fumaça). Fica fora do projeto para o código executado não escolher o comando.
 
+**`restauracao/<projeto>-<hash>/`**: pontos de restauração (seção 14). **`medicao/<sessão>/`**: medições (seção 15).
+
+**No projeto**, em `.agente/`: `indice.db`, `caderno.md` e `tmp/`.
+
 ## 3. Uso do llama-server
 
 Linha de comando: `-m`, `-c`, `-ngl`, `--host`, `--port`, `-np 1`, `--no-webui`, mais as flags fixas `--cache-ram` (`servidor.cache_ram_mib`, 512), `--ctx-checkpoints` (`servidor.ctx_checkpoints`, 8) e `--cors-origins localhost`, depois `servidor.extras` (e `-lv 4` só na calibração). Todas conferidas na ajuda do binário oficial da tag fixada (`tests/test_llama_server_real.py`).
@@ -78,7 +82,8 @@ Campos lidos: `choices[0].message.content`, `reasoning_content`, `finish_reason`
 - **Servidor** (`ServidorFalhou.causa`): `oom`, `saiu`, `timeout`, `nao_iniciou`.
 - **Cliente** (`ErroCliente.codigo`): `conexao`, `http_<n>`, `resposta_invalida`. Subtipo `RespostaInvalida`: `conteudo_vazio`, `truncado`, `json_invalido`, `esquema_invalido`, `formato`.
 - **Tarefa** (`estado`): `concluida`, `precisa_oficina`, `verificacao_falhou`, `pergunta`, `sem_resposta`, `repetida`, `resposta_invalida`, `erro_modelo`, `orcamento_chamadas`, `orcamento_tempo`, `orcamento_tokens`.
-- **CLI**: 0 sucesso, 1 falha, 2 configuração inválida.
+- **Ferramenta** (`Resultado.codigo_erro` e evento `erro`; texto em `erro.fer_<codigo>`): `argumentos`, `arquivo_grande`, `arquivo_mudou`, `binario`, `caminho_invalido`, `codificacao`, `comando_invalido`, `desconhecida`, `falta_argumento`, `fora_do_projeto`, `instalacao_recusada`, `intervalo_invalido`, `ja_existe`, `linha_fora`, `nao_e_pasta`, `nao_existe`, `nao_iniciou`, `pasta_protegida`, `projeto_amplo`, `recusado`, `segredo`, `sem_executor`, `sem_isolamento`, `sem_mudanca`, `sem_resposta`, `simbolo_ambiguo`, `simbolo_nao_achado`, `sintaxe`, `sistema`, `so_leitura`, `trecho_nao_achado`, `trecho_repetido`.
+- **CLI**: 0 sucesso, 1 falha, 2 configuração inválida, 130 interrompido.
 
 ## 5. Ferramentas
 
@@ -192,7 +197,7 @@ Variáveis dos prompts: `{{nome_assistente}}`, `{{nome_usuario}}`, `{{nivel_tecn
 | Passo | O que faz | Executa código? |
 |---|---|---|
 | `sintaxe` | `.py` (`compile`), `.json`, `.toml` | não |
-| `ruff` | `python -m ruff check --no-fix` nos `.py` mudados | sim |
+| `ruff` | `python -m ruff check --no-fix` nos `.py` mudados. Sem `ruff.toml` nem `[tool.ruff]` no projeto: `--isolated --select E4,E7,E9,F` (só erros) | sim |
 | `testes_relacionados` | pytest nos testes mudados, homônimos ou que usam um nome dos arquivos mudados; pulado se forem todos | sim |
 | `testes` | pytest no projeto | sim |
 | `fumaca` | comando de `projetos.toml`, se houver | sim |
@@ -204,14 +209,40 @@ Para no primeiro que falhar. **Só falha nova reprova:** o que falha é rodado t
 
 ## 14. Pontos de restauração
 
-Um ponto por tarefa, em `.agente/restauracao/`, criado antes da primeira escrita ou execução. `pontos/<id>.json` guarda `antes` e `depois` (`{caminho: chave}`); o conteúdo vai para um **repositório git sombra** (`git/`) quando há git, senão para **cópias** (`objetos/`, SHA-256). O git do usuário não é tocado. Tarefa sem mudança não deixa ponto.
+Um ponto por tarefa, em `restauracao/<projeto>-<hash do caminho>/` **na pasta de dados**, criado antes da primeira escrita ou execução. Fica fora do projeto porque o código executado escreve nele. `pontos/<id>.json` guarda `antes` e `depois` (`{caminho: chave}`); o conteúdo vai para um **repositório git sombra** (`git/`) quando há git, senão para **cópias** (`objetos/`, SHA-256). O git do usuário não é tocado. Tarefa sem mudança não deixa ponto.
 
 - Entram os arquivos não ignorados (binários inclusive) e os alvos das ferramentas em área ignorada. **Não entram:** segredos, o que o `.gitignore` exclui e é alterado só pelo `executar`, arquivos acima de 10 MiB ou além de 200 MiB no total (listados como não cobertos).
 - **Desfazer** (`jasmim desfazer --pasta P [--listar] [--ponto ID] [--forcar]`) só mexe no que mudou na tarefa. Arquivo editado depois vira conflito e fica como está, salvo `--forcar`. A CLI mostra a lista e pede confirmação. Se o processo foi morto no meio (sem `depois`), a lista compara com o estado atual e pode incluir edições do usuário.
+- O ponto é do caminho da pasta: movida ou renomeada, o histórico não a acompanha.
 - Pontos antigos não são apagados automaticamente.
+- Se a pasta de dados estiver dentro do projeto, ela não é copiada, mas o código executado consegue escrever nela.
 
-**Limitação:** o `bwrap` monta `.agente/` só para leitura; no AppContainer e no modo parcial o código executado consegue alterar `.agente/`, inclusive os pontos.
+## 15. Medição
 
-## 15. A definir
+`jasmim medir [--grupo G] [--tarefa ID] [--repeticoes N] [--modo A|B] [--retomar] [--so-gabaritos]`, a partir do repositório (`pip install -e ".[dev,medicao]"`).
 
-Endpoints locais da interface, streaming, cancelamento e formato do relatório de medição (lote 4B).
+- **Tarefas:** `tests/fixtures/grupo_a.py` a `grupo_f.py`: 25 de código e 2 ambíguas (F). Cada uma tem estado inicial, gabarito e teste de aceitação que o modelo não vê.
+- **Antes do modelo:** exige isolamento total e passa o gabarito de cada tarefa escolhida pelo executor; se algum falhar, para.
+- **Execução:** pasta nova, nível `automatico`, sem ninguém para responder. Ordem: repetição, tarefa, A e B.
+- **Sucesso (código):** nada além do necessário mudou (gabarito e testes novos; em criação, arquivos novos), não sobra o nome antigo (renomes), a checagem estática passa (E02 a E04) e os testes visíveis (na versão do gabarito) e o oculto passam numa cópia, pelo executor. **Sucesso (ambíguas):** perguntou sem mudar nada.
+- **Ação correta:** os 20 pedidos de `tests/casos_acao.py`, uma chamada cada, só quando não há `--grupo` nem `--tarefa`.
+- **Retomada:** cada execução vira uma linha de `execucoes.jsonl`. `--retomar` continua a última sessão e pula as feitas. Servidor caído interrompe sem gravar a execução.
+- **Relatório:** `medicao-fase0.md` e `.csv`, na sessão e em `docs/`, reescritos a cada execução, sem caminhos do computador. Fica em português (documento de desenvolvimento).
+- **Padrão A ou B** (critério fixado antes de medir): mais tarefas de código certas; diferença de até 2, o menor tempo total.
+
+## 16. O que a interface vai precisar do núcleo
+
+Hoje a interface pode chamar em processo `executar_tarefa(...)` ou `conversar(...)`, assinar o `Emissor` e passar os retornos `confirmar` e `responder`. **Ainda não existe:**
+
+1. **Streaming:** o cliente usa `stream=false` e não há evento de texto parcial.
+2. **Cancelamento:** só `Ctrl+C`. Falta um sinal conferido entre chamadas, que interrompa o pedido HTTP em andamento e a árvore de processos do executor.
+3. **Confirmações e perguntas assíncronas:** os retornos são síncronos e bloqueiam a tarefa; a interface precisa rodá-la numa thread e responder pelo `id` do evento. "Lembrar nesta conversa" não existe.
+4. **Continuar depois de uma pergunta:** o estado `pergunta` encerra a tarefa.
+5. **Endpoints locais:** dependem da tecnologia do app (decisão em aberto 1).
+6. **Histórico de conversas:** SQLite com FTS5 (`PLANO-interface.md`, seção 7).
+7. **Restauração:** `listar_pontos` e `Restauracao.desfazer` existem como funções, sem eventos.
+8. **Ajustes por projeto:** o comando de fumaça é editado à mão em `projetos.toml`.
+
+## 17. A definir
+
+Endpoints locais e os itens da seção 16 (fase 2). A configuração padrão (A ou B) sai da medição; até lá, A.

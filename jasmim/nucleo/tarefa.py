@@ -34,6 +34,7 @@ class Tarefa:
         efeitos = acoes.aplicar(self.ctx, self.caderno, self.repeticao, chamadas)
         self.linhas += efeitos.linhas_alteradas
         self.diffs += efeitos.diffs
+        self.motor.repetidas += efeitos.repetidas
         if efeitos.executadas:
             self._so_repetidas = 0
             return ""
