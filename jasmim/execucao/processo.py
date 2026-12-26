@@ -126,7 +126,8 @@ def executar(
     projeto = Path(projeto).resolve()
     python = python or sys.executable
     agente = pasta_agente(projeto)
-    temporario = agente / "tmp" / uuid.uuid4().hex
+    # nome curto: o temporário fica dentro do projeto e o Windows limita o caminho a 260
+    temporario = agente / "tmp" / uuid.uuid4().hex[:12]
     temporario.mkdir(parents=True)
     ambiente = ambiente_limpo(python, temporario)
     try:
