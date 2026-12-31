@@ -8,6 +8,7 @@ from jasmim.config import carregar_config
 from jasmim.eventos import Emissor
 from jasmim.ferramentas import criar_contexto
 from jasmim.nucleo.orquestrador import executar_tarefa
+from jasmim.restauracao import SemRestaurador
 
 BOM = "def somar(a, b):\n    return a - b\n"
 
@@ -94,14 +95,14 @@ def test_falha_definitiva_pergunta_e_desfaz(cfg, ctx, projeto):
 def test_sem_restaurador_para_depois_de_duas_correcoes(cfg, ctx, projeto):
     ctx.responder = lambda _: "Ver detalhes"
     passos = (QUEBRA, concluir(), AINDA_1, concluir(), AINDA_2, concluir())
-    r, _ = _rodar(cfg, ctx, *passos)
+    r, _ = _rodar(cfg, ctx, *passos, restaurador=SemRestaurador())
     assert r.estado == "verificacao_falhou" and r.arquivos == ["a.py"]
     assert "Ainda não sei desfazer" in r.texto and "[sintaxe]" in r.texto
 
 
 def test_sem_quem_responda_as_opcoes_vao_no_texto(cfg, ctx):
     passos = (QUEBRA, concluir(), concluir(), concluir())
-    r, _ = _rodar(cfg, ctx, *passos)
+    r, _ = _rodar(cfg, ctx, *passos, restaurador=SemRestaurador())
     assert "- Manter as alterações\n- Ver detalhes" in r.texto
 
 

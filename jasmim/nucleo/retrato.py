@@ -109,3 +109,14 @@ def nomes_removidos(antes: dict[str, Item], depois: dict[str, Item]) -> set[str]
             novo = depois.get(caminho)
             removidos |= velho.definidos - (novo.definidos if novo else frozenset())
     return removidos
+
+
+def nomes_novos(antes: dict[str, Item], depois: dict[str, Item]) -> set[str]:
+    """Definições que apareceram num arquivo mudado ou criado."""
+    novos: set[str] = set()
+    for caminho in alterados(antes, depois):
+        novo = depois.get(caminho)
+        if novo:
+            velho = antes.get(caminho)
+            novos |= novo.definidos - (velho.definidos if velho else frozenset())
+    return novos

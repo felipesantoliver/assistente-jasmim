@@ -1,6 +1,6 @@
-# Contrato núcleo ↔ interface (versão 0.4)
+# Contrato núcleo ↔ interface (versão 0.5)
 
-Este documento vale mais que os `PLANO-*.md`. Versão 0.4 (lote 4, parte 2: verificação automática): eventos, arquivos de dados, uso do llama-server, ferramentas, permissões, executor, **modos de uso**, **ações do modelo**, **pacote de contexto**, **caderno** e **orçamentos** e **verificação**. Endpoints locais para a interface e relatório de medição ainda faltam. Eventos: `jasmim/eventos.py`; ações: `jasmim/nucleo/esquemas.py`.
+Este documento vale mais que os `PLANO-*.md`. Versão 0.5 (lote 4, parte 3: pontos de restauração e Desfazer): eventos, arquivos de dados, uso do llama-server, ferramentas, permissões, executor, **modos de uso**, **ações do modelo**, **pacote de contexto**, **caderno** e **orçamentos**, **verificação** e **restauração**. Endpoints locais para a interface e relatório de medição ainda faltam. Eventos: `jasmim/eventos.py`; ações: `jasmim/nucleo/esquemas.py`.
 
 ## 1. Eventos
 
@@ -26,7 +26,7 @@ Textos para o usuário nunca vão prontos: `titulo` e `mensagem` são **chaves i
 | `pedido_confirmacao` | **id**, **acao**, **descricao**, **opcoes** (≥ 1) |
 | `pergunta` | **id**, **pergunta**, **opcoes** (2 a 4), **texto_livre** |
 | `progresso` | **fase**, **mensagem** (chave), params, fracao (0 a 1 ou nulo) |
-| `tarefa_concluida` | **estado**, **texto**, **modo** (`conversa` ou `oficina`), **chamadas**, **tokens_entrada**, **tokens_saida**, **duracao_s**, arquivos |
+| `tarefa_concluida` | **estado**, **texto**, **modo** (`conversa` ou `oficina`), **chamadas**, **tokens_entrada**, **tokens_saida**, **duracao_s**, arquivos, ponto |
 
 `tarefa_concluida` leva a resposta final; é o último evento de cada pedido. Seu `texto` é pronto (do modelo, ou já traduzido pelo código quando a tarefa para). No modo Conversa, `estado=precisa_oficina` pede à interface o botão de troca de modo, e `texto` diz o que precisa ser feito.
 
@@ -208,10 +208,28 @@ Estado de cada etapa: `ok`, `falhou`, `pulada` (não se aplica) ou `indisponivel
 
 **Tentativas:** nas falhas 1 e 2 o erro resumido volta ao agente (no B, ao editor). Na falha 3 as alterações são desfeitas, a busca é ampliada e a tarefa recomeça, com mais 8 chamadas. Se falhar de novo, `perguntar_usuario` oferece "Manter as alterações", "Ver detalhes" e "Desfazer as alterações", e o estado é `verificacao_falhou`. Parar por chamadas, repetição ou resposta inválida durante a correção passa à abordagem seguinte; por tempo, tokens ou servidor, encerra.
 
-**Desfazer:** interface `Restaurador(disponivel, desfazer(ctx) -> bool)`. A implementação é a parte 3 do lote 4; até lá não há abordagem nova nem opção de desfazer, e a tarefa para depois de duas correções.
+**Usos do nome antigo:** se uma etapa anterior ao `impacto` falha e a tarefa removeu ou renomeou uma definição, o resumo do erro começa com todos os pontos que ainda a usam. Um `import novo as antigo` de um nome criado pela tarefa é apontado como apelido; um `as` de outro nome não reprova.
+
+**Desfazer:** ver a seção 14.
 
 **Registro:** eventos `etapa_iniciada`, `saida` e `etapa_concluida` (titulo `verificacao.etapa.<nome>`), um `progresso` (fase `verificacao`) com o resultado de cada etapa e `.agente/verificacao.json` com as rodadas da tarefa. Ctrl+C encerra o processo em andamento e registra a rodada como `cancelada`.
 
-## 14. A definir
+## 14. Restauração e Desfazer
+
+**Interface** (`jasmim/restauracao/base.py`): `Restaurador(disponivel, nome, marcar(), guardar(caminho), desfazer(ctx) -> bool, selar() -> id)`. Único backend: `copias`.
+
+**Quando:** `marcar` roda depois da linha de base e antes da primeira ação que muda o projeto; `guardar`, antes de cada `criar_arquivo` e `substituir_trecho`; `selar`, no fim da tarefa (também no Ctrl+C). Se o ponto não puder ser criado, a tarefa para com `estado=sem_restauracao` sem alterar nada.
+
+**Onde:** `<dados>/restauracao/<16 hex do caminho do projeto>/`, com `pontos/<id>.json` (versão 1) e `objetos/<sha256>`. Ficam os 20 pontos mais novos de cada projeto. `id`: `AAAAMMDD-HHMMSS-xxxxxx` (UTC).
+
+**O que é copiado:** os arquivos visíveis (fora `.gitignore`, segredos e `saidas/`) mais os que uma ferramenta vai gravar. Sem cópia: acima de 20 MiB, conteúdo com padrão de chave, o que passar de 200 MiB por ponto. Arquivos sem cópia são informados, nunca tratados como restaurados.
+
+**Depois da tarefa:** `jasmim desfazer --pasta P [ID] [--listar] [--forcar]`. Tudo ou nada: se um arquivo mudou depois da tarefa (`conflito`), não há cópia (`sem_copia`) ou a tarefa não foi selada (`sem_fim`), nada muda sem `--forcar`, que mostra a lista e pede confirmação. Motivos: `conflito`, `sem_copia`, `sem_fim`, `ja_desfeito`, `falha`.
+
+**Durante a tarefa:** o Desfazer volta tudo o que difere do ponto; não edite o projeto enquanto uma tarefa roda.
+
+**Na interface (fase 2):** `tarefa_concluida.ponto` (vazio se nada mudou) habilita o botão Desfazer; `CopiasRestaurador.listar`, `prever` e `desfazer_ponto` dão a lista, a prévia e o resultado.
+
+## 15. A definir
 
 Endpoints locais da interface e formato do relatório de medição (lote 4).

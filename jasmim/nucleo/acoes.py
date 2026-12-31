@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -47,7 +48,11 @@ def _marcar_desatualizadas(caderno: Caderno, caminho: str) -> None:
 
 
 def aplicar(
-    ctx: Contexto, caderno: Caderno, repeticao: Repeticao, chamadas: list[dict[str, Any]]
+    ctx: Contexto,
+    caderno: Caderno,
+    repeticao: Repeticao,
+    chamadas: list[dict[str, Any]],
+    antes_de_gravar: Callable[[str], None] = lambda _: None,
 ) -> Efeitos:
     """Roda em ordem. Se uma ação (não consulta) falhar, as seguintes não rodam."""
     efeitos = Efeitos()
@@ -67,14 +72,19 @@ def aplicar(
             efeitos.repetidas += 1
             continue
         caminho = str(args.get("caminho", ""))
-        antes = orfas.definidos(ctx, caminho) if nome in GRAVAM else set()
+        antes = set()
+        if nome in GRAVAM:
+            antes_de_gravar(caminho)
+            antes = orfas.definidos(ctx, caminho)
         resultado = usar(ctx, nome, args)
         efeitos.executadas += 1
         caderno.anotar(Observacao(titulo, resultado.texto, resultado.ok, assinatura))
         repeticao.registrar(assinatura)
         if resultado.ok and nome in GRAVAM:
             repeticao.mudou()
-            caderno.removidos |= antes - orfas.definidos(ctx, caminho)
+            depois = orfas.definidos(ctx, caminho)
+            caderno.removidos |= antes - depois
+            caderno.novos |= depois - antes
             caderno.tocar(caminho)
             _marcar_desatualizadas(caderno, caminho)
             if nome == "criar_arquivo":

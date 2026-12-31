@@ -1,6 +1,6 @@
 """Restaurador de mentira para os testes: guarda os bytes de tudo e põe de volta.
 
-A implementação real (pontos de restauração) é a parte 3 do lote 4.
+Deixa forçar a falha do desfazer; o real é testado em test_restauracao.py.
 """
 
 from pathlib import Path
@@ -17,12 +17,22 @@ def _arquivos(projeto: Path) -> list[Path]:
 
 class RestauradorFalso:
     disponivel = True
+    nome = "falso"
 
     def __init__(self, projeto: Path, *, falha: bool = False) -> None:
         self.projeto = Path(projeto)
         self.falha = falha
         self.vezes = 0
         self.copia = {p: p.read_bytes() for p in _arquivos(self.projeto)}
+
+    def marcar(self) -> None:
+        pass
+
+    def guardar(self, caminho: str) -> None:
+        pass
+
+    def selar(self) -> str:
+        return ""
 
     def desfazer(self, ctx) -> bool:
         self.vezes += 1

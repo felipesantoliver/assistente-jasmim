@@ -7,7 +7,7 @@ existia antes da primeira ação não conta, mas é informada. O que não pôde 
 from __future__ import annotations
 
 import tomllib
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from typing import Protocol
 
 from jasmim.config import Config
@@ -125,6 +125,7 @@ class VerificadorProjeto:
         except KeyboardInterrupt:
             self._registrar(alvo.mudados, Verificacao("cancelada"), feitas)
             raise
+        self._diagnosticar(alvo, feitas)
         resultado = self._juntar(feitas)
         self._registrar(alvo.mudados, resultado, feitas)
         linha = " · ".join(
@@ -135,6 +136,15 @@ class VerificadorProjeto:
             "progresso", fase="verificacao", mensagem="verificacao.linha", params={"etapas": linha}
         )
         return resultado
+
+    def _diagnosticar(self, alvo: etapas.Alvo, feitas: list[etapas.ResultadoEtapa]) -> None:
+        """Falha antes do impacto: os usos do nome antigo vão junto, todos de uma vez."""
+        ultima = feitas[-1]
+        if ultima.estado != etapas.FALHOU or ultima.nome == "impacto":
+            return
+        aviso = etapas.pendencias(alvo)
+        if aviso:
+            feitas[-1] = replace(ultima, resumo=f"{aviso}\n\n{ultima.resumo}")
 
     def _juntar(self, feitas: list[etapas.ResultadoEtapa]) -> Verificacao:
         ressalvas = tuple(dict.fromkeys(r for e in feitas for r in e.ressalvas))

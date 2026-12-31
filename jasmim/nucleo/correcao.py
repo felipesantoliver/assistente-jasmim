@@ -6,12 +6,13 @@ ampliada e a tarefa recomeça de outro jeito. Se ainda falhar, o usuário decide
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING
 
 from jasmim.ferramentas import Contexto, usar
 from jasmim.i18n import t
 from jasmim.nucleo.passo import Encerrar
 from jasmim.nucleo.verificacao import Verificacao, Verificador
+from jasmim.restauracao.base import Restaurador, SemRestaurador
 
 if TYPE_CHECKING:
     from jasmim.nucleo.orquestrador import Tarefa
@@ -19,21 +20,7 @@ if TYPE_CHECKING:
 TENTATIVAS = 3
 # paradas que ainda deixam tentar outra abordagem; tempo, tokens e servidor encerram
 RECUPERAVEIS = ("orcamento_chamadas", "repetida", "resposta_invalida")
-
-
-class Restaurador(Protocol):
-    """Desfaz o que a tarefa mudou. A implementação real é a parte 3 do lote 4."""
-
-    disponivel: bool
-
-    def desfazer(self, ctx: Contexto) -> bool: ...
-
-
-class SemRestaurador:
-    disponivel = False
-
-    def desfazer(self, ctx: Contexto) -> bool:
-        return False
+__all__ = ["SemRestaurador", "concluir"]
 
 
 def _mensagem(falhas: list[Verificacao]) -> str:

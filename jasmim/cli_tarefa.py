@@ -41,7 +41,7 @@ def mostrar(evento: Evento) -> None:
             print(f"  + {arquivo['caminho']} ({arquivo['tamanho']} B)")
 
 
-def resumo(r: ResultadoTarefa) -> None:
+def resumo(r: ResultadoTarefa, pasta: Path | None = None) -> None:
     print()
     print(r.texto)
     print()
@@ -59,6 +59,8 @@ def resumo(r: ResultadoTarefa) -> None:
         print(t("tarefa.arquivos", nomes=", ".join(r.arquivos)))
     if r.trilha:
         print(t("tarefa.trilha", passos=" > ".join(f"{p}:{a}" for p, a in r.trilha)))
+    if r.ponto:
+        print(t("tarefa.desfazer", pasta=pasta, ponto=r.ponto))
 
 
 def _pasta(args: argparse.Namespace) -> Path | None:
@@ -126,7 +128,7 @@ def _rodar(args: argparse.Namespace, cfg: Config, oficina: bool) -> int:
             else:
                 ctx = criar_contexto(cfg, pasta, emissor=_emissor()) if pasta else None
                 r = conversar(cliente, cfg, args.pedido, ctx=ctx, emissor=_emissor())
-            resumo(r)
+            resumo(r, pasta)
             if r.estado == "precisa_oficina":
                 return _oferecer_oficina(cliente, cfg, pasta, args)
     except ServidorFalhou as erro:
@@ -153,7 +155,7 @@ def _oferecer_oficina(
     if resposta not in ("s", "sim", "y", "yes"):
         return 0
     r = _oficina(cliente, cfg, pasta, args)
-    resumo(r)
+    resumo(r, pasta)
     return 0 if r.estado in SUCESSO else 1
 
 

@@ -2,37 +2,36 @@
 
 ## Feito
 - Lotes 1, 2, 3A e 3B: validados no Windows 11.
-- Lote 4, parte 2 (verificação automática): 6 etapas, parando no primeiro erro, com linha de base;
-  2 correções e uma abordagem nova; `perguntar_usuario` na falha final. CONTRATO.md 0.4.
-  **Ainda não testada no Windows nem com o modelo real.**
+- Lote 4, parte 2 (verificação automática): testada no PC (212 passed, 10 skipped; bug resolvido;
+  renome reprovado por apelido `as calc_desc`).
+- Lote 4, parte 3 (restauração por cópias e `jasmim desfazer`) e correção da mensagem do apelido.
+  CONTRATO.md 0.5. **Ainda não testada no Windows nem com o modelo real.**
 
 ## Testado no Linux (31/12)
-- pytest 213 passed, 9 skipped; ruff limpo. Isolamento parcial (sem bwrap), llama-server simulado.
+- pytest 229 passed, 9 skipped; ruff e format limpos. Sem bwrap, llama-server simulado.
 
 ## Medido no PC (Windows 11, RX 580 2048SP)
-- Lote 3B: pytest 180 passed, 9 skipped; ação correta 9/10 e 10/10; 3 pedidos resolvidos
-  (bug 39 s, função com teste 78 s, renome 98 s com as 8 chamadas).
 - Calibração de 30/12: contexto 12288, 99 camadas, 16,72 tok/s, RAM livre 4,5 GB, AppContainer total.
-- Temperatura 0: ação 19/20, repetição 0/4, cópia exata 3/4.
+- Parte 2: bug em 56 s e 4 chamadas; renome em 162 s e 8 chamadas (`verificacao_falhou`).
 
-## Decisões novas (ver DECISOES.md 49 a 54)
-- 8 chamadas por abordagem (até 2), 12000 tokens, 600 s sem contar a verificação.
-- Uma confirmação por tarefa para os testes, com isolamento total.
-- Falha que já existia não reprova: `concluida_com_ressalvas`.
+## Decisões novas (ver DECISOES.md 55 a 58)
+- Restauração só por cópias na pasta de dados (substitui o git sombra da decisão 15).
+- Desfazer é tudo ou nada; sobrescrever mudanças posteriores só com `--forcar`.
+- Falha com nome removido leva a lista de usos; apelido legítimo não reprova.
 
 ## Pendências
-1. Até a parte 3 não há Desfazer: a tarefa para depois de duas correções.
-2. Parte 3: o ponto de restauração deve conviver com arquivos que os testes criam na linha de base.
+1. **CI vermelha em `windows-latest`** desde a parte 2: falta o trecho do log.
+2. Apagar `jasmim/nucleo/verificador.py` no GitHub.
 3. Escolher 1A/1B (libiconv no extra de medição) e 2A/2B (endpoints no contrato 1.0).
 4. Texto do papel reprocessado a cada chamada: medir.
 5. Decisão 32 e typing_extensions; `jasmim servidor iniciar` sem chave de API.
 6. Repositório público com o modelo "Uncensored" como padrão (NOTICE.md).
 
 ## Próximo passo
-Testar a parte 2 no PC (pytest e 2 pedidos no mini-projeto). Depois, parte 3 (restauração e Desfazer).
+Testar a parte 3 no PC (pytest, renome no mini-projeto, `jasmim desfazer`). Depois, parte 4 (harness).
 
 ## Arquivos tocados
-jasmim/nucleo/{correcao,etapas,isolado,leitura,relacionados,retrato,verificacao}.py (novos),
-{caderno,orcamento,orquestrador}.py, cli_tarefa.py, config.py, i18n/, config/padrao.toml,
-tests/{test_verificacao,test_correcao,test_orquestrador,restaurador_falso}.py, docs/.
-Removido: jasmim/nucleo/verificador.py.
+jasmim/restauracao/ e cli_desfazer.py (novos); nucleo/{acoes,caderno,correcao,etapas,orfas,
+orquestrador,resultado,retrato,verificacao}.py; cli.py, cli_tarefa.py, eventos.py, i18n/;
+tests/{test_restauracao,test_desfazer_e2e} (novos), {restaurador_falso,test_correcao,
+test_orquestrador}.py; docs/.

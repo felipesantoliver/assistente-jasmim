@@ -13,6 +13,7 @@ from jasmim.nucleo.cliente import ClienteLlama, ErroCliente, Resposta, RespostaI
 from jasmim.nucleo.conversa import conversar
 from jasmim.nucleo.orquestrador import executar_tarefa
 from jasmim.nucleo.verificacao import Verificacao
+from jasmim.restauracao import SemRestaurador
 
 
 class Roteiro:
@@ -182,7 +183,8 @@ def test_verificador_reprovado_muda_o_estado(cfg, ctx):
             return ""
 
     modelo = Roteiro(usar(TROCA), concluir(), concluir(), concluir())
-    r = executar_tarefa(modelo, cfg, ctx, "troque", verificador=Reprova())
+    sem = SemRestaurador()  # sem Desfazer não há segunda abordagem
+    r = executar_tarefa(modelo, cfg, ctx, "troque", verificador=Reprova(), restaurador=sem)
     assert (r.estado, r.chamadas) == ("verificacao_falhou", 4)
     assert "teste falhou" in r.texto
 
@@ -234,5 +236,6 @@ def test_renome_pela_metade_nao_conclui(cfg, ctx, escrever):
 def test_renome_insistido_pela_metade_avisa(cfg, ctx, escrever):
     escrever("b.py", "from a import somar\n\nX = somar(1, 2)\n")
     modelo = Roteiro(usar(DEF), concluir(), concluir(), concluir())
-    r = executar_tarefa(modelo, cfg, ctx, "renomeie somar para adicionar")
+    pedido = "renomeie somar para adicionar"
+    r = executar_tarefa(modelo, cfg, ctx, pedido, restaurador=SemRestaurador())
     assert r.estado == "verificacao_falhou" and "b.py:1" in r.texto

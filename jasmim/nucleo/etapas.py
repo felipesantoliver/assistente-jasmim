@@ -179,14 +179,16 @@ def fumaca(alvo: Alvo) -> ResultadoEtapa:
     return ResultadoEtapa("fumaca", FALHOU, f"{codigo}\n{saida}")
 
 
-def impacto(alvo: Alvo) -> ResultadoEtapa:
+def pendencias(alvo: Alvo) -> str:
+    """Aviso com os pontos que ainda carregam um nome removido ou renomeado; '' se não há."""
     removidos = retrato.nomes_removidos(alvo.antes, alvo.depois)
-    if not removidos:
-        return ResultadoEtapa("impacto", OK)
-    usos = orfas.usos(alvo.ctx, removidos)
-    if not usos:
-        return ResultadoEtapa("impacto", OK)
-    return ResultadoEtapa("impacto", FALHOU, t("ctx.orfas", usos="\n".join(usos)))
+    usos = orfas.usos(alvo.ctx, removidos, retrato.nomes_novos(alvo.antes, alvo.depois))
+    return t("ctx.orfas", usos="\n".join(usos)) if usos else ""
+
+
+def impacto(alvo: Alvo) -> ResultadoEtapa:
+    aviso = pendencias(alvo)
+    return ResultadoEtapa("impacto", FALHOU if aviso else OK, aviso)
 
 
 ORDEM = (sintaxe, ruff, testes_relacionados, suite, fumaca, impacto)

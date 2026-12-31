@@ -30,6 +30,7 @@ from jasmim.nucleo.passo import Encerrar, Motor
 from jasmim.nucleo.prompts import Prompts, variaveis
 from jasmim.nucleo.resultado import ResultadoTarefa, publicar, texto_da_parada
 from jasmim.nucleo.verificacao import Verificador, VerificadorProjeto
+from jasmim.restauracao import ErroRestauracao, Restaurador, criar
 
 
 def amostragem_da_config(cfg: Config) -> Amostragem:
@@ -43,10 +44,18 @@ MUDAM_O_PROJETO = ("criar_arquivo", "substituir_trecho", "executar")
 class Tarefa:
     """Estado de uma execução: caderno, repetições e o motor das chamadas."""
 
-    def __init__(self, motor: Motor, ctx: Contexto, pedido: str, verificador: Verificador) -> None:
+    def __init__(
+        self,
+        motor: Motor,
+        ctx: Contexto,
+        pedido: str,
+        verificador: Verificador,
+        restaurador: Restaurador,
+    ) -> None:
         self.motor = motor
         self.ctx = ctx
         self.verificador = verificador
+        self.restaurador = restaurador
         self._zerar(pedido)
 
     def _zerar(self, pedido: str) -> None:
@@ -72,13 +81,19 @@ class Tarefa:
 
     def pendencias(self) -> str:
         """Usos de nomes removidos que sobraram no projeto, um por linha."""
-        return "\n".join(orfas.usos(self.ctx, self.caderno.removidos))
+        return "\n".join(orfas.usos(self.ctx, self.caderno.removidos, self.caderno.novos))
 
     def _ferramentas(self, chamadas: list[dict[str, Any]]) -> str:
-        if any(c["ferramenta"] in MUDAM_O_PROJETO for c in chamadas):
-            with self.motor.orcamento.pausa():
-                self.verificador.linha_de_base()  # só mede antes da primeira vez
-        efeitos = acoes.aplicar(self.ctx, self.caderno, self.repeticao, chamadas)
+        try:
+            if any(c["ferramenta"] in MUDAM_O_PROJETO for c in chamadas):
+                with self.motor.orcamento.pausa():
+                    self.verificador.linha_de_base()  # só mede antes da primeira vez
+                    self.restaurador.marcar()  # depois da base: o que os testes criam fica
+            efeitos = acoes.aplicar(
+                self.ctx, self.caderno, self.repeticao, chamadas, self.restaurador.guardar
+            )
+        except ErroRestauracao as erro:  # sem ponto de restauração, nada muda
+            raise Encerrar("sem_restauracao", str(erro)) from erro
         self.linhas += efeitos.linhas_alteradas
         self.diffs += efeitos.diffs
         if efeitos.executadas:
@@ -144,7 +159,7 @@ def executar_tarefa(
     *,
     configuracao: str = "A",
     verificador: Verificador | None = None,
-    restaurador: correcao.Restaurador | None = None,
+    restaurador: Restaurador | None = None,
     pensar_planejador: bool = False,
 ) -> ResultadoTarefa:
     """Roda um pedido no modo Oficina e devolve o estado, o texto final e o consumo."""
@@ -166,14 +181,14 @@ def executar_tarefa(
     ctx.permissoes.confirmar = orcamento.pausando(confirmar)
     ctx.responder = orcamento.pausando(responder)
     verificador = verificador or VerificadorProjeto(cfg, ctx)
-    tarefa = Tarefa(motor, ctx, pedido, verificador)
+    restaurador = restaurador or criar(cfg, ctx, pedido)
+    tarefa = Tarefa(motor, ctx, pedido, verificador, restaurador)
+    ponto = ""
     try:  # Ctrl+C atravessa, mas as perguntas e o caderno ficam em ordem
         with orcamento.pausa():
             verificador.iniciar()
         try:
-            estado, texto = correcao.concluir(
-                tarefa, configuracao, verificador, restaurador or correcao.SemRestaurador()
-            )
+            estado, texto = correcao.concluir(tarefa, configuracao, verificador, restaurador)
         except Encerrar as fim:
             estado, texto = fim.estado, texto_da_parada(fim)
             mudados = verificador.alterados(tarefa.caderno.arquivos)
@@ -186,6 +201,12 @@ def executar_tarefa(
     finally:
         ctx.permissoes.confirmar, ctx.responder = confirmar, responder
         tarefa.caderno.gravar(ctx.projeto)
+        try:  # também no Ctrl+C: o que ficou mudado continua podendo ser desfeito
+            ponto = restaurador.selar()
+        except ErroRestauracao as erro:
+            ctx.emissor.emitir(
+                "erro", codigo="restauracao", mensagem="desfazer.nao_selou", detalhes=str(erro)
+            )
     return publicar(
         ctx.emissor,
         orcamento,
@@ -194,4 +215,5 @@ def executar_tarefa(
         modo=modo.nome,
         arquivos=arquivos,
         trilha=motor.trilha,
+        ponto=ponto,
     )

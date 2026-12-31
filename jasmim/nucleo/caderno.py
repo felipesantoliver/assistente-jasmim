@@ -42,6 +42,7 @@ class Caderno:
     arquivos: list[str] = field(default_factory=list)
     observacoes: list[Observacao] = field(default_factory=list)
     removidos: set[str] = field(default_factory=set)  # definições que sumiram
+    novos: set[str] = field(default_factory=set)  # definições que apareceram
     erro: str = ""  # por que a verificação reprovou; fica até a próxima abordagem
 
     def __post_init__(self) -> None:
