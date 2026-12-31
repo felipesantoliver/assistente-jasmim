@@ -42,6 +42,7 @@ class Caderno:
     arquivos: list[str] = field(default_factory=list)
     observacoes: list[Observacao] = field(default_factory=list)
     removidos: set[str] = field(default_factory=set)  # definições que sumiram
+    erro: str = ""  # por que a verificação reprovou; fica até a próxima abordagem
 
     def __post_init__(self) -> None:
         self.objetivo = self.objetivo.strip()[:MAX_PEDIDO]
@@ -66,6 +67,8 @@ class Caderno:
             partes.append(t("ctx.achados") + "\n" + self.achados)
         if self.arquivos:
             partes.append(t("ctx.arquivos", arquivos=", ".join(self.arquivos)))
+        if self.erro:
+            partes.append(mascarar(self.erro[:2500]))
         return partes
 
     def dinamica(self, max_tokens: int, *, aviso: str = "", hoje: date | None = None) -> str:

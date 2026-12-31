@@ -21,6 +21,7 @@ from jasmim.servidor.calibracao import ler_calibracao
 from jasmim.servidor.gerenciador import ServidorFalhou
 
 PASSOS_TIPICOS = (2, 5)
+SUCESSO = ("concluida", "concluida_com_ressalvas")
 MAX_SAIDA = 1500
 
 
@@ -135,7 +136,7 @@ def _rodar(args: argparse.Namespace, cfg: Config, oficina: bool) -> int:
     except KeyboardInterrupt:
         print(t("tarefa.cancelada"), file=sys.stderr)
         return 130
-    return 0 if r.estado == "concluida" else 1
+    return 0 if r.estado in SUCESSO else 1
 
 
 def _oferecer_oficina(
@@ -153,7 +154,7 @@ def _oferecer_oficina(
         return 0
     r = _oficina(cliente, cfg, pasta, args)
     resumo(r)
-    return 0 if r.estado == "concluida" else 1
+    return 0 if r.estado in SUCESSO else 1
 
 
 def cmd_tarefa(args: argparse.Namespace, cfg: Config) -> int:

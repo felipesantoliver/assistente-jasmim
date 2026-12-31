@@ -55,12 +55,18 @@ sem_isolamento = "parcial"
 python = ""                   # interpretador dos comandos ("" = o do app)
 
 [tarefa]
-max_chamadas = 8              # chamadas ao modelo por tarefa (Oficina)
+max_chamadas = 8              # chamadas ao modelo por abordagem (Oficina; até 2 abordagens)
 tempo_s = 600                 # tempo por tarefa; não conta a espera pelo usuário
-tokens_saida_total = 6000     # tokens gerados por tarefa
+tokens_saida_total = 12000    # tokens gerados por tarefa
 tokens_acao = 512             # teto de uma chamada sem criar_arquivo
 tokens_arquivo = 2048         # teto quando criar_arquivo é permitido
 tokens_conversa = 1024        # teto da resposta no modo conversa
+
+[verificacao]
+tempo_s = 300                 # limite de cada comando da verificação (ruff, testes, fumaça)
+# O teste de fumaça é por projeto, em .agente/projeto.toml:
+# [verificacao]
+# fumaca = ["python", "-m", "meu_app", "--help"]
 
 [amostragem]
 # O padrão definitivo sai de tests/test_modelo_amostragem.py no PC de teste.

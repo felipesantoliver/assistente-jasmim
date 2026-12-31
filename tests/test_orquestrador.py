@@ -12,7 +12,7 @@ from jasmim.i18n import pt
 from jasmim.nucleo.cliente import ClienteLlama, ErroCliente, Resposta, RespostaInvalida, Timings
 from jasmim.nucleo.conversa import conversar
 from jasmim.nucleo.orquestrador import executar_tarefa
-from jasmim.nucleo.verificador import Verificacao
+from jasmim.nucleo.verificacao import Verificacao
 
 
 class Roteiro:
@@ -27,7 +27,7 @@ class Roteiro:
     def completar(self, mensagens, *, esquema, max_tokens, **_):
         self.pedidos.append({"mensagens": mensagens, "esquema": esquema, "teto": max_tokens})
         item = self.respostas.pop(0)
-        if isinstance(item, Exception):
+        if isinstance(item, BaseException):
             raise item
         ClienteLlama._validar(json.dumps(item), "stop", esquema)
         return Resposta("", item, "", Timings(), 100, 20)
@@ -168,12 +168,23 @@ def test_modo_b_planeja_e_revisa_mudanca_grande(cfg, ctx):
 
 def test_verificador_reprovado_muda_o_estado(cfg, ctx):
     class Reprova:
-        def verificar(self, ctx, arquivos):
-            return Verificacao(False, "teste falhou")
+        def iniciar(self): ...
 
-    modelo = Roteiro(usar(TROCA), concluir())
+        def linha_de_base(self): ...
+
+        def alterados(self, tocados=()):
+            return list(tocados)
+
+        def verificar(self, tocados=()):
+            return Verificacao("falhou", "testes", "teste falhou")
+
+        def ampliar(self):
+            return ""
+
+    modelo = Roteiro(usar(TROCA), concluir(), concluir(), concluir())
     r = executar_tarefa(modelo, cfg, ctx, "troque", verificador=Reprova())
-    assert r.estado == "verificacao_falhou" and "teste falhou" in r.texto
+    assert (r.estado, r.chamadas) == ("verificacao_falhou", 4)
+    assert "teste falhou" in r.texto
 
 
 def test_conversa_anexa_o_arquivo_citado_e_nao_escreve(cfg, ctx, projeto):
@@ -222,6 +233,6 @@ def test_renome_pela_metade_nao_conclui(cfg, ctx, escrever):
 
 def test_renome_insistido_pela_metade_avisa(cfg, ctx, escrever):
     escrever("b.py", "from a import somar\n\nX = somar(1, 2)\n")
-    modelo = Roteiro(usar(DEF), concluir(), concluir())
+    modelo = Roteiro(usar(DEF), concluir(), concluir(), concluir())
     r = executar_tarefa(modelo, cfg, ctx, "renomeie somar para adicionar")
     assert r.estado == "verificacao_falhou" and "b.py:1" in r.texto

@@ -1,6 +1,6 @@
-# Contrato núcleo ↔ interface (versão 0.3)
+# Contrato núcleo ↔ interface (versão 0.4)
 
-Este documento vale mais que os `PLANO-*.md`. Versão 0.3 (lote 3B da fase 1): eventos, arquivos de dados, uso do llama-server, ferramentas, permissões, executor, **modos de uso**, **ações do modelo**, **pacote de contexto**, **caderno** e **orçamentos**. Endpoints locais para a interface e relatório de medição ainda faltam. Eventos: `jasmim/eventos.py`; ações: `jasmim/nucleo/esquemas.py`.
+Este documento vale mais que os `PLANO-*.md`. Versão 0.4 (lote 4, parte 2: verificação automática): eventos, arquivos de dados, uso do llama-server, ferramentas, permissões, executor, **modos de uso**, **ações do modelo**, **pacote de contexto**, **caderno** e **orçamentos** e **verificação**. Endpoints locais para a interface e relatório de medição ainda faltam. Eventos: `jasmim/eventos.py`; ações: `jasmim/nucleo/esquemas.py`.
 
 ## 1. Eventos
 
@@ -75,8 +75,8 @@ Campos lidos: `choices[0].message.content`, `reasoning_content`, `finish_reason`
 - **Download** (`ErroDownload.codigo`, texto em `erro.<codigo>`): `hash_invalido`, `tamanho_invalido`, `espaco_insuficiente`, `rede`, `plataforma`, `sha_binario_ausente`, `zip_inseguro`, `binario_ausente`.
 - **Servidor** (`ServidorFalhou.causa`): `oom`, `saiu`, `timeout`, `nao_iniciou`.
 - **Cliente** (`ErroCliente.codigo`): `conexao`, `http_<n>`, `resposta_invalida`. Subtipo `RespostaInvalida`: `conteudo_vazio`, `truncado`, `json_invalido`, `esquema_invalido`, `formato`.
-- **Tarefa** (`estado`): `concluida`, `precisa_oficina`, `verificacao_falhou`, `pergunta`, `sem_resposta`, `repetida`, `resposta_invalida`, `erro_modelo`, `orcamento_chamadas`, `orcamento_tempo`, `orcamento_tokens`.
-- **CLI**: 0 sucesso, 1 falha, 2 configuração inválida.
+- **Tarefa** (`estado`): `concluida`, `concluida_com_ressalvas`, `nao_verificada`, `precisa_oficina`, `verificacao_falhou`, `pergunta`, `sem_resposta`, `repetida`, `resposta_invalida`, `erro_modelo`, `orcamento_chamadas`, `orcamento_tempo`, `orcamento_tokens`.
+- **CLI**: 0 sucesso (`concluida` e `concluida_com_ressalvas`), 1 falha, 2 configuração inválida.
 
 ## 5. Ferramentas
 
@@ -100,7 +100,7 @@ Ponto de entrada: `jasmim.ferramentas.usar(ctx, nome, args) -> Resultado(ok, tex
 
 ## 6. Permissões
 
-`execucao.nivel`: `leitura` (recusa o que escreve ou executa), `perguntar` (padrão) e `automatico`. O índice em `.agente/` é atualizado em qualquer nível. O `pedido_confirmacao` tem `opcoes` `["sim","nao"]` e só `sim` autoriza; sem quem responda, recusa. `acao`: `criar_arquivo`, `substituir_trecho`, `entregar_arquivos`, `executar`, `executar_sem_isolamento`. Na edição, `descricao` é o diff, antes de gravar.
+`execucao.nivel`: `leitura` (recusa o que escreve ou executa), `perguntar` (padrão) e `automatico`. O índice em `.agente/` é atualizado em qualquer nível. O `pedido_confirmacao` tem `opcoes` `["sim","nao"]` e só `sim` autoriza; sem quem responda, recusa. `acao`: `criar_arquivo`, `substituir_trecho`, `entregar_arquivos`, `executar`, `executar_sem_isolamento`, `verificar` (seção 13). Na edição, `descricao` é o diff, antes de gravar.
 
 Sem isolamento total, `executar` **pede confirmação mesmo no automático**. Com `execucao.sem_isolamento = "recusar"`, não executa.
 
@@ -132,7 +132,7 @@ O usuário escolhe o **modo**; nada troca de modo sozinho.
 | Modo | Comando | Ações | Chamadas |
 |---|---|---|---|
 | `conversa` (padrão da interface) | `jasmim conversa "<pedido>" [--pasta P]` | `responder`, `oficina` | 1 (mais 1 nova tentativa só se vier fora do formato) |
-| `oficina` | `jasmim tarefa "<pedido>" --pasta P [--modo A\|B]` | conforme o papel | 8 por tarefa |
+| `oficina` | `jasmim tarefa "<pedido>" --pasta P [--modo A\|B]` | conforme o papel | 8 por abordagem (até 2) |
 
 **Conversa** não escreve nem executa: o esquema não tem essas ações e a validação as recusa. O código anexa, só para leitura, até 2 arquivos citados no pedido. Com `oficina`, o resultado é `precisa_oficina` e o programa pergunta se deve trocar.
 
@@ -146,7 +146,7 @@ O usuário escolhe o **modo**; nada troca de modo sozinho.
 | `editor` | precisa, usar_ferramentas, perguntar, concluir | 8 | |
 | `revisor` | precisa, usar_ferramentas, concluir | 2 | só concluir |
 
-O limite de 8 vale para a soma dos papéis. Heurísticas do B (no código): **planejador** se a pasta não tem código, o pedido é criar programa ou projeto, ou é grande (mais de 400 caracteres, 3 itens de lista, "projeto inteiro", "refatore"); senão **explorador** se o pedido não cita arquivo nem função ou classe existente; **editor** sempre; **revisor** se mudaram mais de 2 arquivos ou mais de 40 linhas.
+O limite de 8 vale para a soma dos papéis, em cada abordagem (seção 13). Heurísticas do B (no código): **planejador** se a pasta não tem código, o pedido é criar programa ou projeto, ou é grande (mais de 400 caracteres, 3 itens de lista, "projeto inteiro", "refatore"); senão **explorador** se o pedido não cita arquivo nem função ou classe existente; **editor** sempre; **revisor** se mudaram mais de 2 arquivos ou mais de 40 linhas.
 
 ## 9. Ações do modelo
 
@@ -157,7 +157,7 @@ Cada chamada devolve um objeto com `acao` primeiro; o esquema (`oneOf`) só cont
 | `precisa` | `consultas`: 1 a 3 `{ferramenta: ver\|buscar, args}` | roda as consultas |
 | `usar_ferramentas` | `chamadas`: 1 a 3 `{ferramenta: criar_arquivo\|substituir_trecho\|executar\|entregar_arquivos, args}` | roda em ordem; se uma falhar, pula as seguintes |
 | `perguntar` | `pergunta` (até 300), `opcoes` (2 a 4, até 100, sem repetir) | chama `perguntar_usuario` |
-| `concluir` | `resumo` (até 1200) | verifica (se gravou algo) e encerra |
+| `concluir` | `resumo` (até 1200) | verifica o que mudou (seção 13) e encerra |
 | `plano` | `passos`: 1 a 8 textos | vão para o caderno |
 | `achados` | `resumo` (até 2000) | vão para o caderno |
 | `responder` | `texto` (até 8000) | resposta do modo Conversa |
@@ -169,7 +169,7 @@ Cada chamada devolve um objeto com `acao` primeiro; o esquema (`oneOf`) só cont
 
 Duas mensagens: `system` = `prompts/<idioma>/sistema.md` (regras e ferramentas), **idêntico em todos os papéis e modos**; `user` = `prompts/<idioma>/<papel>.md` + parte dinâmica. A b13563 cria um checkpoint antes da última mensagem de usuário, o que permite ao modelo híbrido reaproveitar o `system`.
 
-Parte dinâmica, nesta ordem: data, pedido, plano, achados, arquivos alterados, passos antigos (uma linha cada), observações recentes inteiras, aviso, pedido de JSON. Orçamento estimado (3,5 caracteres por token): parte dinâmica até 3000 tokens, pacote até ~5000.
+Parte dinâmica, nesta ordem: data, pedido, plano, achados, arquivos alterados, erro da verificação, passos antigos (uma linha cada), observações recentes inteiras, aviso, pedido de JSON. Orçamento estimado (3,5 caracteres por token): parte dinâmica até 3000 tokens, pacote até ~5000.
 
 Variáveis dos prompts: `{{nome_assistente}}`, `{{nome_usuario}}`, `{{nivel_tecnico}}`, `{{tom}}`, `{{modelo_nome}}` (tabelas `[perfil]` e `[modelo]`).
 
@@ -177,14 +177,41 @@ Variáveis dos prompts: `{{nome_assistente}}`, `{{nome_usuario}}`, `{{nivel_tecn
 
 `.agente/caderno.md`, reescrito pelo código a cada passo, sem segredos conhecidos, com quatro seções: **Objetivo** (o pedido, até 4000 caracteres), **Achados** (do explorador e uma linha por observação, as 20 últimas), **Arquivos tocados** e **Próximos passos** (o plano). Os títulos saem no idioma escolhido.
 
-## 12. Orçamentos, amostragem e verificação
+## 12. Orçamentos e amostragem
 
-`[tarefa]`: 8 chamadas, 600 s (a espera por resposta do usuário não conta), 6000 tokens gerados; por chamada, 2048 onde `criar_arquivo` é permitido, 512 nas demais e 1024 na Conversa. O tempo é conferido entre chamadas; uma ferramenta em andamento termina pelo próprio limite. A estimativa por passo vem de `calibracao.json`.
+`[tarefa]`: 8 chamadas por abordagem, 600 s, 12000 tokens gerados; por chamada, 2048 onde `criar_arquivo` é permitido, 512 nas demais e 1024 na Conversa. A espera por resposta do usuário e a verificação não contam nos 600 s. O tempo é conferido entre chamadas; uma ferramenta em andamento termina pelo próprio limite. A estimativa por passo vem de `calibracao.json`.
 
 `[amostragem]`: temperatura 0 até o resultado de `tests/test_modelo_amostragem.py`. Raciocínio desligado em todos os papéis (`--pensar-planejador` liga só no planejador, para medição).
 
-`Verificador.verificar(ctx, arquivos) -> Verificacao(ok, resumo)`: nesta versão é nulo (sempre ok). A verificação real e o desfazer vêm no lote 4.
+## 13. Verificação automática
 
-## 13. A definir
+Roda quando a tarefa conclui e algo mudou. A mudança é medida pelo conteúdo dos arquivos (o que `executar` grava ou apaga também conta), sem `saidas/` nem o que o índice ignora; o que as ferramentas gravaram entra mesmo se estiver no `.gitignore`.
+
+**Linha de base:** antes da primeira ação (`criar_arquivo`, `substituir_trecho` ou `executar`), o código roda ruff, os testes e a fumaça. Falha que já existia não reprova, mas vira ressalva.
+
+**Etapas**, nesta ordem, parando na primeira que falhar:
+
+| Etapa | O que faz |
+|---|---|
+| `sintaxe` | `.py`, `.json` e `.toml` alterados, sem executar nada (JSON ou TOML que já não abria é ignorado) |
+| `ruff` | `ruff check` nos `.py` alterados |
+| `relacionados` | testes que mudaram ou que usam o que mudou (índice de referências e nome `test_<módulo>.py`) |
+| `suite` | `pytest` inteiro; apagar todos os testes reprova |
+| `fumaca` | comando do projeto, se configurado |
+| `impacto` | nome removido ou renomeado que ainda é usado |
+
+Estado de cada etapa: `ok`, `falhou`, `pulada` (não se aplica) ou `indisponivel` (não pôde rodar: sem permissão, sem ruff ou pytest, sem executor). Com alguma `indisponivel` e nenhuma falha, a tarefa termina `nao_verificada`.
+
+**Teste de fumaça:** `.agente/projeto.toml`, tabela `[verificacao]`, chave `fumaca` (lista, sem shell). É lido antes de o modelo agir.
+
+**Execução:** tudo que executa passa pelo `Isolador` (seção 7), com `verificacao.tempo_s` (300 s) por comando. Com isolamento total há uma confirmação `verificar` por tarefa (nenhuma no `automatico`); sem ele, cada comando é confirmado.
+
+**Tentativas:** nas falhas 1 e 2 o erro resumido volta ao agente (no B, ao editor). Na falha 3 as alterações são desfeitas, a busca é ampliada e a tarefa recomeça, com mais 8 chamadas. Se falhar de novo, `perguntar_usuario` oferece "Manter as alterações", "Ver detalhes" e "Desfazer as alterações", e o estado é `verificacao_falhou`. Parar por chamadas, repetição ou resposta inválida durante a correção passa à abordagem seguinte; por tempo, tokens ou servidor, encerra.
+
+**Desfazer:** interface `Restaurador(disponivel, desfazer(ctx) -> bool)`. A implementação é a parte 3 do lote 4; até lá não há abordagem nova nem opção de desfazer, e a tarefa para depois de duas correções.
+
+**Registro:** eventos `etapa_iniciada`, `saida` e `etapa_concluida` (titulo `verificacao.etapa.<nome>`), um `progresso` (fase `verificacao`) com o resultado de cada etapa e `.agente/verificacao.json` com as rodadas da tarefa. Ctrl+C encerra o processo em andamento e registra a rodada como `cancelada`.
+
+## 14. A definir
 
 Endpoints locais da interface e formato do relatório de medição (lote 4).

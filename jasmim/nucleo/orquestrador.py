@@ -2,7 +2,7 @@
 
 A: um agente único. B: planejador ou explorador quando o código acha preciso, editor e, em
 mudança grande, revisor. Laço: escolher ação, executar, observar, repetir até concluir ou
-estourar o orçamento.
+estourar o orçamento. Depois de concluir, o que mudou é verificado (correcao.py).
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from typing import Any
 from jasmim.config import Config
 from jasmim.ferramentas import Contexto, usar
 from jasmim.i18n import t
-from jasmim.nucleo import acoes, heuristicas, orfas
+from jasmim.nucleo import acoes, correcao, heuristicas, orfas
 from jasmim.nucleo.caderno import Caderno, Observacao
 from jasmim.nucleo.cliente import Amostragem, ClienteLlama
 from jasmim.nucleo.orcamento import Orcamento, Repeticao
@@ -29,7 +29,7 @@ from jasmim.nucleo.papeis import (
 from jasmim.nucleo.passo import Encerrar, Motor
 from jasmim.nucleo.prompts import Prompts, variaveis
 from jasmim.nucleo.resultado import ResultadoTarefa, publicar, texto_da_parada
-from jasmim.nucleo.verificador import Verificador, VerificadorNulo
+from jasmim.nucleo.verificacao import Verificador, VerificadorProjeto
 
 
 def amostragem_da_config(cfg: Config) -> Amostragem:
@@ -37,24 +37,47 @@ def amostragem_da_config(cfg: Config) -> Amostragem:
     return Amostragem(a.temperatura, a.top_p, a.top_k, a.presence_penalty)
 
 
-class _Tarefa:
+MUDAM_O_PROJETO = ("criar_arquivo", "substituir_trecho", "executar")
+
+
+class Tarefa:
     """Estado de uma execução: caderno, repetições e o motor das chamadas."""
 
-    def __init__(self, motor: Motor, ctx: Contexto, pedido: str) -> None:
+    def __init__(self, motor: Motor, ctx: Contexto, pedido: str, verificador: Verificador) -> None:
         self.motor = motor
         self.ctx = ctx
+        self.verificador = verificador
+        self._zerar(pedido)
+
+    def _zerar(self, pedido: str) -> None:
         self.caderno = Caderno(pedido)
         self.repeticao = Repeticao()
         self.linhas = 0
         self.diffs: list[str] = []
         self._so_repetidas = 0
-        self._cobrado = False
+
+    def reiniciar(self, erro: str) -> None:
+        """Abordagem nova, com os arquivos já desfeitos: estado limpo e novo teto de chamadas."""
+        self._zerar(self.caderno.objetivo)
+        self.caderno.erro = erro
+        self.motor.orcamento.nova_abordagem()
+        self.motor.por_papel.clear()
+
+    def trabalhar(self, configuracao: str) -> str:
+        return self.rodar(AGENTE)["resumo"] if configuracao == "A" else self.configuracao_b()
+
+    def corrigir(self, configuracao: str, erro: str) -> str:
+        self.caderno.erro = erro
+        return self.rodar(AGENTE if configuracao == "A" else EDITOR)["resumo"]
 
     def pendencias(self) -> str:
         """Usos de nomes removidos que sobraram no projeto, um por linha."""
         return "\n".join(orfas.usos(self.ctx, self.caderno.removidos))
 
     def _ferramentas(self, chamadas: list[dict[str, Any]]) -> str:
+        if any(c["ferramenta"] in MUDAM_O_PROJETO for c in chamadas):
+            with self.motor.orcamento.pausa():
+                self.verificador.linha_de_base()  # só mede antes da primeira vez
         efeitos = acoes.aplicar(self.ctx, self.caderno, self.repeticao, chamadas)
         self.linhas += efeitos.linhas_alteradas
         self.diffs += efeitos.diffs
@@ -88,16 +111,8 @@ class _Tarefa:
         while True:
             acao = self.motor.decidir(papel, self.caderno, aviso=aviso)
             tipo = acao["acao"]
-            if tipo in ("plano", "achados"):
+            if tipo in ("plano", "achados", "concluir"):
                 return acao
-            if tipo == "concluir":
-                # recusa uma vez a conclusão que deixaria o projeto quebrado
-                usos = "" if self._cobrado else self.pendencias()
-                if not usos:
-                    return acao
-                self._cobrado = True
-                aviso = t("ctx.orfas", usos=usos)
-                continue
             if tipo == "perguntar":
                 aviso = self._perguntar(acao)
             else:
@@ -129,6 +144,7 @@ def executar_tarefa(
     *,
     configuracao: str = "A",
     verificador: Verificador | None = None,
+    restaurador: correcao.Restaurador | None = None,
     pensar_planejador: bool = False,
 ) -> ResultadoTarefa:
     """Roda um pedido no modo Oficina e devolve o estado, o texto final e o consumo."""
@@ -146,26 +162,27 @@ def executar_tarefa(
         emissor=ctx.emissor,
         pensar_planejador=pensar_planejador,
     )
-    tarefa = _Tarefa(motor, ctx, pedido)
     confirmar, responder = ctx.permissoes.confirmar, ctx.responder
     ctx.permissoes.confirmar = orcamento.pausando(confirmar)
     ctx.responder = orcamento.pausando(responder)
-    try:
-        em_a = configuracao == "A"
-        texto = tarefa.rodar(AGENTE)["resumo"] if em_a else tarefa.configuracao_b()
-        estado = "concluida"
-        if tarefa.caderno.arquivos:
-            checagem = (verificador or VerificadorNulo()).verificar(ctx, tarefa.caderno.arquivos)
-            if not checagem.ok:
-                estado, texto = "verificacao_falhou", f"{texto}\n{checagem.resumo}"
-    except Encerrar as fim:
-        estado, texto = fim.estado, texto_da_parada(fim)
-    try:
-        usos = tarefa.pendencias()
-        if usos:
-            if estado == "concluida":
-                estado = "verificacao_falhou"
-            texto = f"{texto}\n{t('tarefa.orfas', usos=usos)}"
+    verificador = verificador or VerificadorProjeto(cfg, ctx)
+    tarefa = Tarefa(motor, ctx, pedido, verificador)
+    try:  # Ctrl+C atravessa, mas as perguntas e o caderno ficam em ordem
+        with orcamento.pausa():
+            verificador.iniciar()
+        try:
+            estado, texto = correcao.concluir(
+                tarefa, configuracao, verificador, restaurador or correcao.SemRestaurador()
+            )
+        except Encerrar as fim:
+            estado, texto = fim.estado, texto_da_parada(fim)
+            mudados = verificador.alterados(tarefa.caderno.arquivos)
+            if mudados:
+                texto += "\n" + t("tarefa.nao_verificado", arquivos=", ".join(mudados))
+            usos = tarefa.pendencias()
+            if usos:
+                texto += "\n" + t("tarefa.orfas", usos=usos)
+        arquivos = verificador.alterados(tarefa.caderno.arquivos)
     finally:
         ctx.permissoes.confirmar, ctx.responder = confirmar, responder
         tarefa.caderno.gravar(ctx.projeto)
@@ -175,6 +192,6 @@ def executar_tarefa(
         estado=estado,
         texto=texto,
         modo=modo.nome,
-        arquivos=tarefa.caderno.arquivos,
+        arquivos=arquivos,
         trilha=motor.trilha,
     )

@@ -86,10 +86,15 @@ class ConfigExecucao:
 class ConfigTarefa:
     max_chamadas: int = 8
     tempo_s: float = 600.0
-    tokens_saida_total: int = 6000
+    tokens_saida_total: int = 12000
     tokens_acao: int = 512
     tokens_arquivo: int = 2048
     tokens_conversa: int = 1024
+
+
+@dataclass(frozen=True)
+class ConfigVerificacao:
+    tempo_s: float = 300.0  # por comando (ruff, testes, fumaça)
 
 
 @dataclass(frozen=True)
@@ -120,6 +125,7 @@ class Config:
     tarefa: ConfigTarefa = ConfigTarefa()
     amostragem: ConfigAmostragem = ConfigAmostragem()
     perfil: ConfigPerfil = ConfigPerfil()
+    verificacao: ConfigVerificacao = ConfigVerificacao()
 
 
 def _mesclar(base: dict[str, Any], extra: dict[str, Any]) -> dict[str, Any]:
@@ -218,6 +224,10 @@ def _tarefa(bruto: dict[str, Any]) -> ConfigTarefa:
     )
 
 
+def _verificacao(bruto: dict[str, Any]) -> ConfigVerificacao:
+    return ConfigVerificacao(tempo_s=float(_positivo(bruto, "verificacao", "tempo_s")))
+
+
 def _amostragem(bruto: dict[str, Any]) -> ConfigAmostragem:
     return ConfigAmostragem(
         temperatura=_numero(bruto, "amostragem", "temperatura", 0, 2),
@@ -286,6 +296,7 @@ def _montar(bruto: dict[str, Any], dados: Dados) -> Config:
         _tarefa(bruto),
         _amostragem(bruto),
         _perfil(bruto),
+        _verificacao(bruto),
     )
 
 
