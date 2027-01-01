@@ -3,17 +3,20 @@
 O AppContainer só enxerga o que libera o SID do pacote. O `icacls` dá leitura às pastas do
 Python (permissão que fica) e escrita à pasta do projeto (retirada ao fim de cada execução,
 porque um SID de pacote deixado numa pasta pode atrapalhar outros programas isolados).
+Onde o AppContainer nega o dispositivo NUL, `guarda_nul` dá um substituto ao Python.
 """
 
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 from pathlib import Path
 
 from jasmim.execucao.isolador import Isolador, Processo, pastas_do_python
 
 NOME_PERFIL = "AssistenteJasmim.Executor"
+GUARDA_NUL = Path(__file__).with_name("guarda_nul") / "sitecustomize.py"
 
 
 def _icacls(*args: str) -> subprocess.CompletedProcess:
@@ -77,6 +80,9 @@ class IsoladorAppContainer(Isolador):
             raise OSError(f"icacls falhou ({feito.returncode}) em {projeto}")
         self._liberar_pai(projeto)
         try:
+            # a pasta temporária fica dentro do projeto, que o AppContainer lê
+            shutil.copyfile(GUARDA_NUL, Path(ambiente["TEMP"]) / "sitecustomize.py")
+            ambiente = {**ambiente, "PYTHONPATH": ambiente["TEMP"]}
             with open(os.devnull, "rb") as nulo:
                 entrada, padrao, falhas = (
                     msvcrt.get_osfhandle(a.fileno()) for a in (nulo, saida, erros)
